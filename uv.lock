@@ -3630,7 +3630,7 @@ vllm = [
 [package.metadata]
 requires-dist = [
     { name = "dualcodec", marker = "sys_platform == 'linux'", specifier = "==0.4.2" },
-    { name = "fastapi", specifier = ">=0.115,<1" },
+    { name = "fastapi", specifier = ">=0.115,<0.142" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27,<1" },
     { name = "huggingface-hub", specifier = ">=0.34,<1" },
     { name = "lameenc", specifier = "==1.8.2" },

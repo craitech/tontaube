@@ -5,14 +5,12 @@ cb0.bin, adapter/*.bin, voices/<Name>.voice.bin (+ voices/manifest.json) and exp
 SHA-256). STREAM_MODEL_PATH (or weights=) names a local copy instead: the repo's folder, or its cpu/ folder; nothing is
 downloaded then. The decoder is Flash's (web/vv.bin of TontaubeAI/TontaubeV1.1-Flash at its pinned revision, through
 flash.common.stream.release()): FLASH_MODEL_PATH (or flash_weights=) names a local copy of that repo.
-
-The Turbo repo is private until the 1.4.0 release; REVISION is the tag that release creates on it.
 """
 import json
 import os
 from pathlib import Path
 
-REPO, REVISION = "TontaubeAI/TontaubeV1.1-Turbo", "v1.4.0"      # the CPU weights on Hugging Face
+REPO, REVISION = "TontaubeAI/TontaubeV1.1-Turbo", "v1.1.0"      # the CPU weights on Hugging Face
 PATH_ENV = "STREAM_MODEL_PATH"
 DEFAULT_VOICE = "Marcus"          # the engine's first voice when the caller names none (else the first of the longest ones)
 
@@ -38,7 +36,9 @@ class Weights:
             if not p.exists():
                 raise FileNotFoundError(f"{p} not found")
             return p
-        from huggingface_hub import hf_hub_download
+        from huggingface_hub import hf_hub_download, try_to_load_from_cache
+        if not isinstance(try_to_load_from_cache(REPO, "config.json", revision=REVISION), str):
+            hf_hub_download(REPO, "config.json", revision=REVISION)     # once per cache: the Hub counts downloads by this file
         return Path(hf_hub_download(REPO, f"cpu/{name}", revision=REVISION))
 
     def files(self) -> list:

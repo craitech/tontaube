@@ -3578,7 +3578,7 @@ wheels = [
 
 [[package]]
 name = "tontaube"
-version = "1.4.1"
+version = "1.4.2"
 source = { editable = "." }
 dependencies = [
     { name = "dualcodec", marker = "sys_platform == 'linux' or (extra == 'extra-8-tontaube-cpu' and extra == 'extra-8-tontaube-cu126') or (extra == 'extra-8-tontaube-cpu' and extra == 'extra-8-tontaube-default') or (extra == 'extra-8-tontaube-cu126' and extra == 'extra-8-tontaube-default')" },

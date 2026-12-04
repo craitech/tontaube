@@ -8,7 +8,7 @@ STREAM_MODEL_PATH names a local copy instead and nothing is downloaded.
 from __future__ import annotations
 
 REPO = "TontaubeAI/TontaubeV1.1-Turbo"
-REVISION = "v1.4.0"        # the tag the 1.4.0 release creates on the repo; same pin as turbo/cpu/weights.py
+REVISION = "v1.1.0"        # model tag; same pin as turbo/cpu/weights.py
 
 
 def gpu_package_path() -> str:

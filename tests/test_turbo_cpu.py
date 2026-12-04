@@ -109,10 +109,12 @@ def test_weights_environment_and_pinned_revision(monkeypatch, tmp_path):
 
 
 def test_weights_download_asks_hugging_face_for_the_pinned_revision(monkeypatch):
-    calls = []
+    calls, cache = [], {}
     import huggingface_hub
-    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda repo, name, revision=None: calls.append((repo, name, revision)) or "/x/" + name)
-    assert Weights(None).get("cb0.bin") == Path("/x/cpu/cb0.bin") and calls == [(REPO, "cpu/cb0.bin", REVISION)]
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda repo, name, revision=None: calls.append((repo, name, revision)) or cache.setdefault(name, "/x/" + name))
+    monkeypatch.setattr(huggingface_hub, "try_to_load_from_cache", lambda repo, name, revision=None: cache.get(name))
+    assert Weights(None).get("cb0.bin") == Path("/x/cpu/cb0.bin") and Weights(None).get("export.json") == Path("/x/cpu/export.json")
+    assert calls == [(REPO, "config.json", REVISION), (REPO, "cpu/cb0.bin", REVISION), (REPO, "cpu/export.json", REVISION)]  # config.json once per cache
 
 
 def test_the_library_is_named_and_cached_like_flashs():

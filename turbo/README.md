@@ -43,7 +43,7 @@ pcm = engine.speak("Welcome to Tontaube.", seed=1)  # float32, 24 kHz
 ## Weights
 
 - `cpu/` of [TontaubeAI/TontaubeV1.1-Turbo](https://huggingface.co/TontaubeAI/TontaubeV1.1-Turbo) at the revision
-  named in `cpu/weights.py` (`v1.4.0`): `cb0.bin` (CB0), `adapter/*.bin`, `voices/*.voice.bin` (preset voices),
+  named in `cpu/weights.py` (`v1.1.0`): `cb0.bin` (CB0), `adapter/*.bin`, `voices/*.voice.bin` (preset voices),
   `export.json` (sizes and SHA-256 of every file). `STREAM_MODEL_PATH` names a local copy (the repository or its `cpu/` folder).
 - The decoder (`web/vv.bin`) and the optional 48 kHz upsampler (`web/bwe.bin`) come from
   [TontaubeAI/TontaubeV1.1-Flash](https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash) at its pinned revision;

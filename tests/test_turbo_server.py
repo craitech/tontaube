@@ -740,6 +740,9 @@ def test_model_turbo_on_the_gpu_downloads_its_package_without_the_cpu_folder(mon
     assert turbo_sources.gpu_package_path() == str(tmp_path)
     assert seen["repo"] == "TontaubeAI/TontaubeV1.1-Turbo" and seen["revision"] == turbo_sources.REVISION
     assert "cpu/**" in seen["ignore_patterns"]
+    from huggingface_hub.utils import filter_repo_objects
+
+    assert list(filter_repo_objects(["config.json", "cpu/cb0.bin"], ignore_patterns=seen["ignore_patterns"])) == ["config.json"]
     from turbo.cpu import weights
 
     assert (weights.REPO, weights.REVISION) == (turbo_sources.REPO, turbo_sources.REVISION)     # one pin for both devices

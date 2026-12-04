@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/craitech/tontaube/v1.4.0/assets/tontaube-logo.png" alt="Tontaube" width="180">
+  <img src="https://raw.githubusercontent.com/craitech/tontaube/v1.4.1/assets/tontaube-logo.png" alt="Tontaube" width="180">
 </p>
 
 <h1 align="center">Tontaube</h1>
@@ -15,10 +15,10 @@ Text-to-speech models by Tontaube.
 | Languages | English and German, plus Spanish, French, Italian, Dutch and Portuguese | Same as TontaubeV1.1 (English and German, plus Spanish, French, Italian, Dutch and Portuguese) | English |
 | Voices | Voice cloning, preset voices, style sliders | Voice cloning, preset voices, style sliders (the sliders act on CB0, which Turbo shares with the base) | One voice (Marcus) |
 | Runs on | NVIDIA GPU or CPU, as a server | NVIDIA GPU as a server (from 4 GB of memory), or the CPU of a Linux x86-64 machine | NVIDIA GPU, CPU (Linux, Windows, macOS) or inside Chrome; natively on phones in development |
-| Speed | Median 192 ms to first audio, about 13x real time for one request (RTX 5090, 4-bit; [numbers](#serving-performance)) | First audio about 25 ms, about 22x real time per stream (RTX 5090); about real time or a little faster on an 8-core desktop CPU ([numbers](https://github.com/craitech/tontaube/blob/v1.4.0/BENCHMARKS.md#tontaubev11-turbo)) | About 25-30x real time per stream (RTX 3090; [numbers](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md)) |
+| Speed | Median 192 ms to first audio, about 13x real time for one request (RTX 5090, 4-bit; [numbers](#serving-performance)) | First audio about 25 ms, about 22x real time per stream (RTX 5090); about real time or a little faster on an 8-core desktop CPU ([numbers](https://github.com/craitech/tontaube/blob/v1.4.1/BENCHMARKS.md#tontaubev11-turbo)) | About 25-30x real time per stream (RTX 3090; [numbers](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md)) |
 | Weights | [TontaubeV1.1-int4](https://huggingface.co/TontaubeAI/TontaubeV1.1-int4) · [TontaubeV1.1](https://huggingface.co/TontaubeAI/TontaubeV1.1) | [TontaubeV1.1-Turbo](https://huggingface.co/TontaubeAI/TontaubeV1.1-Turbo) | [TontaubeV1.1-Flash](https://huggingface.co/TontaubeAI/TontaubeV1.1-Flash) |
 | Weights license | Tontaube Community Model License | Tontaube Community Model License | Apache 2.0 |
-| Get started | [Quick start](#quick-start) | [Turbo on the CPU](#tontaubev11-turbo-on-the-cpu) · [TontaubeV1.1 Turbo](#tontaubev11-turbo) | [Quick start](#tontaubev11-flash) · [flash/](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md) · [Try it in your browser](https://huggingface.co/spaces/TontaubeAI/TontaubeV1.1-Flash) |
+| Get started | [Quick start](#quick-start) | [Turbo on the CPU](#tontaubev11-turbo-on-the-cpu) · [TontaubeV1.1 Turbo](#tontaubev11-turbo) | [Quick start](#tontaubev11-flash) · [flash/](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md) · [Try it in your browser](https://huggingface.co/spaces/TontaubeAI/TontaubeV1.1-Flash) |
 
 TontaubeV1.1 Turbo is the base model TontaubeV1.1
 optimised for streaming: it keeps the same CB0 model and the same features and
@@ -34,7 +34,7 @@ time on an 8-core desktop CPU. See [TontaubeV1.1 Turbo](#tontaubev11-turbo) and
 TontaubeV1.1 Flash is a small English model that
 streams speech at about 25-30x real time on an NVIDIA GPU and at about 2-4x
 real time on a CPU. It comes with a Chrome extension that reads web pages
-aloud on your own computer. See [flash/](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md), or
+aloud on your own computer. See [flash/](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md), or
 [try it in your browser](https://huggingface.co/spaces/TontaubeAI/TontaubeV1.1-Flash).
 
 The rest of this page covers TontaubeV1.1.
@@ -101,7 +101,7 @@ Needs [`uv`](https://docs.astral.sh/uv/getting-started/installation/) as well.
 Clone the release and start the server:
 
 ```bash
-git clone --branch v1.4.0 --depth 1 https://github.com/craitech/tontaube.git
+git clone --branch v1.4.1 --depth 1 https://github.com/craitech/tontaube.git
 cd tontaube
 uv run --python 3.12 --frozen tontaube serve
 ```
@@ -205,7 +205,7 @@ with wave.open("welcome.wav", "wb") as w:
 
 Speed, the settings, the 48 kHz option and what differs from the GPU are in
 [Turbo on the CPU](#turbo-on-the-cpu). For a container, see `Dockerfile.cpu`
-(`-e TTS_MODEL=turbo`, [flash/](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md#server)).
+(`-e TTS_MODEL=turbo`, [flash/](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md#server)).
 
 ### TontaubeV1.1 Flash
 
@@ -239,13 +239,13 @@ for PyTorch's much smaller CPU-only build, for example
 `uv run --extra cpu tontaube serve --model flash --device cpu`.
 
 For CPU hosting, `Dockerfile.cpu` builds a small image (see
-[flash/](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md#server)). The default environment does not include
+[flash/](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md#server)). The default environment does not include
 vLLM; `uv sync --extra vllm` adds it for TontaubeV1.1's
 [vLLM backend](#vllm-backend).
 
 To have web pages read aloud on your own computer, load `flash/extension` in
 Chrome (*Load unpacked* on `chrome://extensions`). See
-[flash/](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md) for the extension's settings, Windows and macOS, the
+[flash/](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md) for the extension's settings, Windows and macOS, the
 options, the Python API and the server.
 
 ## Installation details
@@ -261,8 +261,13 @@ Debian or Ubuntu, install the native audio packages with:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ffmpeg libopus0
+sudo apt-get install -y ffmpeg libopus0 python3.12-venv
 ```
+
+`python3.12-venv` is what `python3.12 -m venv` needs on Debian and Ubuntu. Disk: about 25 GB for all three
+ways to serve (default model, Turbo on the GPU, Turbo on the CPU): the environment about 8 GB, pip's cache
+about 4 GB (`pip install --no-cache-dir` skips it), the models about 13.5 GB; the default model alone downloads
+about 8.6 GB, Turbo on the CPU about 1.9 GB.
 
 TontaubeV1.1 does not support native Windows, macOS, or non-NVIDIA
 accelerators; Windows users can use a CUDA-enabled WSL2 Linux environment
@@ -271,7 +276,7 @@ in about 4 GiB of GPU memory and peaks at about 6.5 GiB. The
 [vLLM backend](#vllm-backend) needs at least 24 GiB.
 
 The application pins the Tontaube weights and upstream model revisions for
-release `v1.4.0`. For a later release, use its matching source tag; do not mix
+release `v1.4.1`. For a later release, use its matching source tag; do not mix
 model bundles and inference code from different releases. `HF_TOKEN` is
 optional (for example to avoid Hugging Face rate limits).
 
@@ -371,13 +376,13 @@ encapsulated in an image. Install Docker Engine and the NVIDIA Container
 Toolkit, then build and run:
 
 ```bash
-docker build -t tontaube:1.4.0 .
+docker build -t tontaube:1.4.1 .
 
 docker run --rm --gpus all --ipc=host \
   -p 127.0.0.1:8080:8080 \
   -v tontaube-hf-cache:/root/.cache/huggingface \
   -v tontaube-cache:/root/.cache/tontaube \
-  tontaube:1.4.0
+  tontaube:1.4.1
 ```
 
 The named volumes preserve downloaded models and the prepared VibeVoice
@@ -385,7 +390,7 @@ acoustic component across container runs. `-e HF_TOKEN` is optional (for example
 
 The same image serves TontaubeV1.1 Flash with `-e TTS_MODEL=flash`. For Flash
 on a CPU, `Dockerfile.cpu` builds a much smaller image without CUDA or vLLM;
-see [flash/](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md#server).
+see [flash/](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md#server).
 
 ## Highlights
 
@@ -409,25 +414,25 @@ German sample was generated with TontaubeV1.
 
 <audio controls preload="none" src="assets/showcase/english-audiobook-01.mp3"></audio>
 
-[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.0/assets/showcase/english-audiobook-01.mp3)
+[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.1/assets/showcase/english-audiobook-01.mp3)
 
 **English 2**
 
 <audio controls preload="none" src="assets/showcase/english-audiobook-02.mp3"></audio>
 
-[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.0/assets/showcase/english-audiobook-02.mp3)
+[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.1/assets/showcase/english-audiobook-02.mp3)
 
 **English 3**
 
 <audio controls preload="none" src="assets/showcase/english-audiobook-03.mp3"></audio>
 
-[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.0/assets/showcase/english-audiobook-03.mp3)
+[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.1/assets/showcase/english-audiobook-03.mp3)
 
 **German 1**
 
 <audio controls preload="none" src="assets/showcase/german-audiobook-01.mp3"></audio>
 
-[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.0/assets/showcase/german-audiobook-01.mp3)
+[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.1/assets/showcase/german-audiobook-01.mp3)
 
 ### Agentic
 
@@ -435,13 +440,13 @@ German sample was generated with TontaubeV1.
 
 <audio controls preload="none" src="assets/showcase/english-agentic-01.mp3"></audio>
 
-[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.0/assets/showcase/english-agentic-01.mp3)
+[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.1/assets/showcase/english-agentic-01.mp3)
 
 **English 2**
 
 <audio controls preload="none" src="assets/showcase/english-agentic-02.mp3"></audio>
 
-[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.0/assets/showcase/english-agentic-02.mp3)
+[Download MP3](https://github.com/craitech/tontaube/blob/v1.4.1/assets/showcase/english-agentic-02.mp3)
 
 ## How it works
 
@@ -498,7 +503,7 @@ passage-cluster bootstrap intervals; labels beneath the points give tie rates
 across individual judge calls.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/craitech/tontaube/v1.4.0/assets/llm-judge-results.png" alt="TontaubeV1 preference scores against ElevenLabs Flash v2.5, Fish Audio S2 Pro, Gradium, and Cartesia on prosody and correctness.">
+  <img src="https://raw.githubusercontent.com/craitech/tontaube/v1.4.1/assets/llm-judge-results.png" alt="TontaubeV1 preference scores against ElevenLabs Flash v2.5, Fish Audio S2 Pro, Gradium, and Cartesia on prosody and correctness.">
 </p>
 
 <details>
@@ -634,7 +639,7 @@ The bundled catalogue includes 39 standard voices as MP3 references across all
 seven languages, plus seven legacy audio voices. Marcus is the default.
 Select a voice in the UI, or use `"voice_path": "samples/Marcus.mp3"` with
 the default bundled voice directory. Add your own audio files to
-`voices/samples/`; see [voice catalogue metadata](https://github.com/craitech/tontaube/blob/v1.4.0/voices/README.md).
+`voices/samples/`; see [voice catalogue metadata](https://github.com/craitech/tontaube/blob/v1.4.1/voices/README.md).
 
 ### Verbalization
 
@@ -740,30 +745,48 @@ guard and its retries for that request only. The CPU server has no guard: it acc
 
 ### TontaubeV1.1 Turbo
 
-`"model": "TontaubeV1.1-turbo"` on `/stream` or `/ws/stream` selects a second
-model made for a short time to first audio. On a server that loads Turbo
-(`STREAM_MODEL_PATH`), `/stream` and `/ws/stream` use it when `model` is omitted
-(a request with a prefix, or with `voice_tokens` but no `voice_latents`, which Turbo
-does not take, keeps the base model); `"model": "TontaubeV1.1"` selects the base model there. A server
-without Turbo, and `/predict` and `/v1/audio/speech` everywhere, default to
-`TontaubeV1.1`. Turbo replaces the three acoustic codebook
+TontaubeV1.1 Turbo (`"model": "TontaubeV1.1-turbo"`) is a second model made for a short
+time to first audio. Turbo replaces the three acoustic codebook
 models and the codec round trip: for every 80 ms code frame it reads the CB0
 code and the CB0 model's hidden state at that token and produces VibeVoice
 latents directly, so the first latent exists three CB0 tokens after the prompt
 and audio leaves the server in 0.13-second steps instead of whole segments.
 
-The weights are on Hugging Face
-([TontaubeV1.1-Turbo](https://huggingface.co/TontaubeAI/TontaubeV1.1-Turbo)); CB0 comes from
-TontaubeV1.1-int4, which the server downloads itself:
+Serve Turbo on a GPU with one command; the server downloads everything it needs (the Turbo package from
+[TontaubeV1.1-Turbo](https://huggingface.co/TontaubeAI/TontaubeV1.1-Turbo) and CB0 from TontaubeV1.1-int4,
+about 2.5 GB more than the default model's download), and every route speaks with Turbo:
+
+```bash
+tontaube serve --model turbo
+```
+
+The routes on Turbo:
+
+- `/stream` and `/ws/stream` stream it (see below).
+- `/predict` collects its stream into one response, with the same request and response as for TontaubeV1.1 (the
+  quick-start `curl` works unchanged); it takes Turbo's `start_mode` and `first_segment`. Fields Turbo cannot honour
+  there get a 422 with a code: `include_timestamps` (`timestamps_unsupported_turbo`), `prefix_text` /
+  `prefix_tokens` (`model_prefix_unsupported`), `voice_tokens` without `voice_latents`
+  (`model_voice_tokens_unsupported`), `mossformer2_postprocess`, `vibevoice_postprocess: false` and
+  `vllm_priority` (`turbo_unsupported_field`).
+- `/v1/audio/speech` speaks with Turbo for OpenAI's model names (`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`, ...), any
+  other name and no `model`; `"model": "TontaubeV1.1"` gets a 400 saying that the server serves Turbo.
+- `/encode_voice` and requests that name `"model": "TontaubeV1.1"` get a 422 with the code `model_not_loaded`.
+
+Advanced: Turbo next to the base model. A server started with `STREAM_MODEL_PATH` naming a local copy of the
+Turbo package loads both (lite backend on a GPU, with VibeVoice):
 
 ```bash
 hf download TontaubeAI/TontaubeV1.1-Turbo --local-dir ~/tontaube-turbo
 STREAM_MODEL_PATH=~/tontaube-turbo tontaube serve
 ```
 
-A server serves it when `STREAM_MODEL_PATH` names the model's folder (lite
-backend on a GPU, with VibeVoice). What differs from the default model on the
-streaming routes:
+There `/stream` and `/ws/stream` use Turbo when `model` is omitted (a request with a prefix, or with
+`voice_tokens` but no `voice_latents`, which Turbo does not take, keeps the base model), and
+`"model": "TontaubeV1.1"` selects the base model. `/predict` and `/v1/audio/speech` use the base model unless the
+request names `"model": "TontaubeV1.1-turbo"`. A server without Turbo uses `TontaubeV1.1` everywhere.
+
+What differs from the default model when Turbo speaks:
 
 - The voice reference must be audio (`voice_audio_b64`, `voice_path`, or the
   default voice), or `voice_tokens` together with their `voice_latents` from
@@ -798,7 +821,7 @@ streaming routes:
   value in `controls` or `segment_controls`, sends its sliders as a token
   string, or sets `use_system_tag` to false is refused with status 422 and the
   code `start_mode_conflict` (an error message on `/ws/stream`); other sliders
-  stay free. `start_mode` with the default model or on `/predict`, and
+  stay free. `start_mode` with the default model, and
   `fast` on a server whose CB0 model has no `pause` slider, give the code
   `start_mode_unsupported`.
 - `first_segment` (`full` or `short`; omitted, the server's
@@ -823,10 +846,10 @@ streaming routes:
   a long one could leave a gap on a slow machine. The pieces after the
   splitter's first are unchanged. `natural` always keeps the full first
   segment; `short` with `start_mode` `natural` gives the code
-  `start_mode_conflict`, `first_segment` with the default model or on
-  `/predict` the code `first_segment_unsupported`.
+  `start_mode_conflict`, `first_segment` with the default model the code
+  `first_segment_unsupported`.
 - The acoustic sampling options (`acoustic_temperature`, `acoustic_top_k`) do
-  not apply. `/predict` rejects the model.
+  not apply.
 
 | Variable | Purpose |
 |---|---|
@@ -854,7 +877,7 @@ streaming routes:
 | `STREAM_MODEL_HIGH_PRIORITY` | Run the model's adapter and decoder on high-priority CUDA streams, ahead of the CB0 engine's kernels where both wait for the GPU (the same kernels and audio); `1` under the GPU serving profile, `0` without it |
 | `STREAM_MODEL_FLOW_STEPS` | Number of steps the flow head takes per latent; the GPU serving profile sets `16` (unless the package's `sampler.json` takes 16 or fewer or declares `"steps_fixed": true`); unset (`STREAM_MODEL_TIER=off`) keeps the package's `sampler.json` (24). Only the count changes (solver, churn, noise scale, renoise stay); the time embeddings, noise buffers and the flow head's CUDA graph are built for it. 16 gives the same measured quality as 24, 12 nearly; costs 1.77 / 1.35 ms per latent against 2.61 ms (A10G, batch 1) |
 | `STREAM_MODEL_MAX_VOICES` | Voices whose GPU caches Turbo keeps (the adapter's prefix KV of the voice prompt and the CB0 voice block of the prompt graphs, about 30 MiB per voice); the least recently used is dropped and encoded again on its next request. Defaults to `32`; a bound for small GPUs |
-| `STREAM_MODEL_ONLY` | Load only what Turbo uses (the CB0 model, DualCodec's encoder and W2V-BERT for voice references, VibeVoice, the CB0-CTC guard): no CB1-CB3, no VibeVoice adapter or default voice prompt of the default model, DualCodec's decoder in host memory; about 0.8 GiB less GPU memory. Requests for the default model, `/predict` and `/encode_voice` are refused with status 422 and the code `model_not_loaded` (an error message on `/ws/stream`), so clients name Turbo in every request. Needs `STREAM_MODEL_PATH`; defaults to `0` |
+| `STREAM_MODEL_ONLY` | Load only what Turbo uses (the CB0 model, DualCodec's encoder and W2V-BERT for voice references, VibeVoice, the CB0-CTC guard): no CB1-CB3, no VibeVoice adapter or default voice prompt of the default model, DualCodec's decoder in host memory; about 0.8 GiB less GPU memory. Requests that name the default model, and `/encode_voice`, are refused with status 422 and the code `model_not_loaded` (an error message on `/ws/stream`); every other request goes to Turbo (`/predict` collects its stream, `/v1/audio/speech` maps OpenAI's model names to it). Needs `STREAM_MODEL_PATH`; defaults to `0` |
 | `STREAM_MODEL_VOICE_EMPTY_CACHE` | When a new voice reference is encoded, hand the GPU memory cached by the process back to the driver (`torch.cuda.empty_cache`) before the encode, between its DualCodec and VibeVoice parts and after it, so their transients do not add up and none of it stays cached (A10G, Turbo only: a new voice's peak 3560 MiB instead of 3722 MiB with a release after the encode alone); for GPUs with little memory, three synchronisations per new voice. Defaults to `0` |
 
 Turbo is made for the full-precision CB0 model. The 4-bit
@@ -881,8 +904,8 @@ Which tier you get (memory as CUDA reports it, a little below the label):
   capability 8.0, such as GTX 1080 Ti, RTX 2080 Ti, GTX 1070 Ti).
 - `6gb`: 5.5 GiB or more (6 GB cards).
 - `4gb`: 3.75 GiB or more (4 GB cards). This tier serves Turbo
-  only: requests for `TontaubeV1.1`, `/predict` and `/encode_voice` get a 422
-  with the code `model_not_loaded`.
+  only, as `--model turbo` does: requests for `TontaubeV1.1` and `/encode_voice`
+  get a 422 with the code `model_not_loaded`.
 - Less memory, or compute capability below 6.0: the server refuses to start
   and says why. `STREAM_MODEL_TIER=full|8gb|6gb|4gb` forces a tier on any GPU
   (also to try one that the rule refuses).
@@ -926,9 +949,10 @@ or more) falls back to the bf16 adapter, about 0.65 GiB more, and says so; the
 - `TTS_MODEL=flash` servers (TontaubeV1.1 Flash) read none of Turbo's fields: `model`, `start_mode` and
   `first_segment` are refused with status 422, like the other TontaubeV1.1 fields. `format: "pcm16"` works on their
   `POST /stream` at the Flash engine's own rate (48 kHz by default), named in every event's `sample_rate`.
-- `POST /v1/audio/speech` with `"model": "TontaubeV1.1-turbo"` generates with Turbo (any other model
-  name is the default model). On a server that loads only Turbo (`STREAM_MODEL_ONLY=1`) the
-  other names get a 400 saying so.
+- `POST /v1/audio/speech` with `"model": "TontaubeV1.1-turbo"` generates with Turbo. Any other model name
+  (OpenAI's `tts-1` and the like) or none selects the model the server serves: Turbo on a server that serves only
+  Turbo (`--model turbo` on the GPU or the CPU, `STREAM_MODEL_ONLY=1`), else the default model. A Tontaube model
+  name the server did not load gets a 400 saying so.
 
 #### Turbo on the CPU
 
@@ -955,7 +979,8 @@ a short example is in the [quick start](#tontaubev11-turbo-on-the-cpu).
 
 Request fields on the CPU server (`/stream`, `/ws/stream`, `/predict`, `/v1/audio/speech`): `text`, `seed`, `language`,
 `tag`, `start_mode` (`natural`, `fast`), `first_segment`, `format`, `bitrate`, `priority`, `verbalizer` / `use_verbalization`
-(`"rules"`, `"off"`; default `"off"`), `trim_silence_padding_ms` (`/predict`), `model` (omitted or `TontaubeV1.1-turbo`), and
+(`"rules"`, `"off"`; default `"off"`), `trim_silence_padding_ms` (`/predict`), `model` (omitted or `TontaubeV1.1-turbo`; on
+`/v1/audio/speech` also OpenAI's names), and
 the `sample_rate` (`24000`, `48000`; streaming routes), and `quality_guard` (accepted and ignored, see below). `/predict` collects the stream. Streams are PCM, Opus or MP3 at
 24 kHz (48 kHz with the upsampler and `sample_rate: 48000`) in whole 20 ms frames, named in every event's `sample_rate`. Style sliders (`controls`, for the
 whole request) and a voice given as `voice_tokens` with its `voice_latents` work as on the GPU. The preset voices work too:
@@ -978,7 +1003,7 @@ no word timestamps; a text in segments is spoken as one text, one segment per li
 second per second of audio on an 8-core desktop CPU, so a long text may pause on slower ones.
 
 Speed hints, from our own measurements (not requirements, and no minimum CPU is stated; the tables, the method and
-every number are in [BENCHMARKS.md](https://github.com/craitech/tontaube/blob/v1.4.0/BENCHMARKS.md#tontaubev11-turbo-on-the-cpu)):
+every number are in [BENCHMARKS.md](https://github.com/craitech/tontaube/blob/v1.4.1/BENCHMARKS.md#tontaubev11-turbo-on-the-cpu)):
 
 - On an AMD Ryzen 7 5800X (8 cores, 16 threads, AVX2, no AVX-512) with the default threads, a request over HTTP at 24 kHz
   takes 0.80 to 0.96 seconds per second of audio, i.e. about 1.0 to 1.25 times real time. The first audio leaves after about
@@ -987,7 +1012,7 @@ every number are in [BENCHMARKS.md](https://github.com/craitech/tontaube/blob/v1
   its pieces: then prefer a GPU. With one engine the CPU server answers one request at a
   time and queues the next ones (`STREAM_MODEL_CPU_QUEUE`).
 - The same model on a GTX 1070 Ti (`--model turbo --device gpu`, `fast`, 24 kHz) runs at about 5 times real time with the
-  first audio after 0.2 s; an RTX 5090 reaches 22 times real time ([BENCHMARKS.md](https://github.com/craitech/tontaube/blob/v1.4.0/BENCHMARKS.md#tontaubev11-turbo)).
+  first audio after 0.2 s; an RTX 5090 reaches 22 times real time ([BENCHMARKS.md](https://github.com/craitech/tontaube/blob/v1.4.1/BENCHMARKS.md#tontaubev11-turbo)).
 - 48 kHz is optional (`STREAM_MODEL_UPSAMPLER=1` or `STREAM_MODEL_SAMPLE_RATE=48000`, then `"sample_rate": 48000` per request).
   It adds about 0.15 s to the first audio and about 0.03 more seconds per second of audio on the 5800X (fast mode, long text:
   0.93 to 0.96), and about 0.06 to 0.18 s of first audio on the 1070 Ti (about 0.2 s to 0.4 s) with the same speed to
@@ -1014,7 +1039,7 @@ with client.audio.speech.with_streaming_response.create(
     response.stream_to_file("hello.mp3")
 ```
 
-`POST /v1/audio/speech` takes `model` (any name), `input`, `voice`,
+`POST /v1/audio/speech` takes `model` (any name, or none: OpenAI's names select the served model), `input`, `voice`,
 `response_format` and `speed` (1.0 only). The formats are `mp3` (default),
 `opus`, `wav` and `pcm` (16-bit mono at 24 kHz, as in OpenAI's API), plus
 `aac` and `flac` where FFmpeg is installed; `mp3`, `opus` and `pcm` stream as
@@ -1070,7 +1095,7 @@ The main runtime settings are environment variables:
 
 | Variable | Purpose |
 |---|---|
-| `TTS_MODEL` | `v1.1` (default), `flash` ([TontaubeV1.1 Flash](https://github.com/craitech/tontaube/blob/v1.4.0/flash/README.md#server)) or `turbo` ([TontaubeV1.1 Turbo alone](#turbo-on-the-cpu), on the GPU or the CPU); `tontaube serve --model` sets it |
+| `TTS_MODEL` | `v1.1` (default), `flash` ([TontaubeV1.1 Flash](https://github.com/craitech/tontaube/blob/v1.4.1/flash/README.md#server)) or `turbo` ([TontaubeV1.1 Turbo alone](#turbo-on-the-cpu), on the GPU or the CPU); `tontaube serve --model` sets it |
 | `FLASH_MODEL_PATH` | Optional local copy of the TontaubeV1.1 Flash weights, laid out as on Hugging Face |
 | `FLASH_ENGINES` | TontaubeV1.1 Flash: requests answered at once; by default up to 64 on the GPU and one on the CPU |
 | `FLASH_SAMPLE_RATE` | TontaubeV1.1 Flash: `48000` (default) or `24000`, which is faster; `tontaube serve --rate` sets it |
@@ -1126,7 +1151,7 @@ docker run --rm --gpus all --ipc=host \
   -e MODEL_PATH=/srv/models \
   -e REQUIRE_API_KEY=1 \
   -e TTS_API_KEY="replace-with-a-secret" \
-  tontaube:1.4.0
+  tontaube:1.4.1
 ```
 
 To enable the model verbalizer, set `ENABLE_VERBALIZATION=1`. It must resolve and
@@ -1272,11 +1297,11 @@ and attribution requirements continue to apply.
 ## License
 
 Except for the third-party components identified in
-[`THIRD_PARTY_NOTICES`](https://github.com/craitech/tontaube/blob/v1.4.0/THIRD_PARTY_NOTICES), the inference source code in this
-repository is licensed under the [Apache License 2.0](https://github.com/craitech/tontaube/blob/v1.4.0/LICENSE). The vendored
-VibeVoice subset remains under its [MIT license](https://github.com/craitech/tontaube/blob/v1.4.0/VibeVoice/LICENSE).
+[`THIRD_PARTY_NOTICES`](https://github.com/craitech/tontaube/blob/v1.4.1/THIRD_PARTY_NOTICES), the inference source code in this
+repository is licensed under the [Apache License 2.0](https://github.com/craitech/tontaube/blob/v1.4.1/LICENSE). The vendored
+VibeVoice subset remains under its [MIT license](https://github.com/craitech/tontaube/blob/v1.4.1/VibeVoice/LICENSE).
 The synthetic sample voices in `voices/` are released separately under the
-[MIT License](https://github.com/craitech/tontaube/blob/v1.4.0/voices/LICENSE). The generated showcase audio in
+[MIT License](https://github.com/craitech/tontaube/blob/v1.4.1/voices/LICENSE). The generated showcase audio in
 `assets/showcase/` is provided as demonstration material and is not covered by
 the Apache License 2.0.
 

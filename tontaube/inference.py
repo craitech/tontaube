@@ -138,6 +138,18 @@ def _extract_acoustic_codes(
     return codes
 
 
+def turbo_cb0_quant_warning(lite_quant: str, model_paths: list[str]) -> str | None:
+    """The startup warning for Turbo next to a CB0 model in a quantization it is not measured with, else None. Turbo reads
+    the CB0 model's hidden states; it is measured with CB0 in bf16 and as the released 4-bit bundle (what LITE_QUANT=auto
+    loads, every serving tier's choice)."""
+    from tontaube.lite import resolve_lite_quant
+
+    if resolve_lite_quant(lite_quant, model_paths) in ("bf16", resolve_lite_quant("auto", model_paths)):
+        return None
+    return (f"Turbo is measured with CB0 in bf16 or as the released 4-bit bundle (LITE_QUANT=auto); this server runs "
+            f"CB0 as {lite_quant}, which may change Turbo's speech")
+
+
 class TTSEngine:
     stream_only = False   # STREAM_MODEL_ONLY: only the streaming model is served (set from the config in __init__)
 
@@ -881,11 +893,9 @@ class TTSEngine:
         if self.config.stream_model_graph_decode:
             self.stream_decoder = load_decoder(self.vv_tokenizer, self.stream_model.model.max_streams,
                                                high_priority=self.config.stream_model_high_priority)
-        if resolve_lite_quant(self.config.lite_quant, model_paths) != "bf16":
-            logger.warning(
-                "Turbo reads the CB0 model's hidden states and is made for the full-precision "
-                "CB0 model; this server runs CB0 as %s", self.config.lite_quant,
-            )
+        cb0_warning = turbo_cb0_quant_warning(self.config.lite_quant, model_paths)
+        if cb0_warning:
+            logger.warning(cb0_warning)
         await resolve_voice(self, None, None)
 
     def _slim_semantic_model(self) -> None:

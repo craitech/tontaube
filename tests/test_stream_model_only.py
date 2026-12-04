@@ -179,7 +179,7 @@ def test_model_error_names_the_unloaded_default_model():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("route,body", [
-    ("/predict", {"text": "Hello."}),
+    ("/predict", {"text": "Hello.", "model": MODEL_VERSION}),     # no model: Turbo (tests/test_turbo_gpu_predict.py)
     ("/encode_voice", {"voice_audio_b64": "QUJD"}),
     ("/stream", {"text": "Hello.", "model": MODEL_VERSION}),
 ])

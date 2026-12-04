@@ -3578,7 +3578,7 @@ wheels = [
 
 [[package]]
 name = "tontaube"
-version = "1.4.0"
+version = "1.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "dualcodec", marker = "sys_platform == 'linux' or (extra == 'extra-8-tontaube-cpu' and extra == 'extra-8-tontaube-cu126') or (extra == 'extra-8-tontaube-cpu' and extra == 'extra-8-tontaube-default') or (extra == 'extra-8-tontaube-cu126' and extra == 'extra-8-tontaube-default')" },
@@ -3632,7 +3632,7 @@ requires-dist = [
     { name = "dualcodec", marker = "sys_platform == 'linux'", specifier = "==0.4.2" },
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27,<1" },
-    { name = "huggingface-hub", specifier = ">=0.34,<2" },
+    { name = "huggingface-hub", specifier = ">=0.34,<1" },
     { name = "lameenc", specifier = "==1.8.2" },
     { name = "librosa", marker = "sys_platform == 'linux'", specifier = ">=0.10.2,<1.1" },
     { name = "numpy", specifier = ">=1.26,<3" },

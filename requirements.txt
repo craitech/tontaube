@@ -3,7 +3,8 @@
 # Windows and macOS get only what TontaubeV1.1 Flash needs on the CPU. vLLM is the extra "vllm" (pyproject.toml).
 dualcodec==0.4.2; sys_platform == 'linux'
 fastapi>=0.115,<1
-huggingface-hub>=0.34,<2
+# huggingface-hub below 1.0: dualcodec asks for its extra "cli", which 1.x does not have (and transformers<5 needs <1).
+huggingface-hub>=0.34,<1
 lameenc==1.8.2
 librosa>=0.10.2,<1.1; sys_platform == 'linux'
 numpy>=1.26,<3

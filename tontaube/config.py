@@ -873,8 +873,9 @@ class ServerConfig:
     # STREAM_MODEL_ONLY (default off; needs STREAM_MODEL_PATH): load only what the streaming model uses (the CB0
     # model, DualCodec's encoder and W2V-BERT for voice references, VibeVoice, the CB0-CTC guard), not what only the
     # default model uses: the codebook models CB1-CB3, its VibeVoice adapter (VV_ADAPTER_CKPT or the model root's),
-    # its default voice prompt; DualCodec's decoder waits in host memory. Requests for the default model, /predict
-    # and /encode_voice are refused with the code model_not_loaded. For GPUs with little memory (about 0.8 GiB less).
+    # its default voice prompt; DualCodec's decoder waits in host memory. Requests that name the default model, and
+    # /encode_voice, are refused with the code model_not_loaded; /predict and /v1/audio/speech speak with the streaming
+    # model. For GPUs with little memory (about 0.8 GiB less).
     stream_model_only: bool = field(default_factory=lambda: _env_flag("STREAM_MODEL_ONLY", False))
     # STREAM_MODEL_VOICE_EMPTY_CACHE (default off): when a new voice reference is encoded for the streaming model, the
     # caching allocator hands its free blocks back to the driver (torch.cuda.empty_cache) before the encode, between

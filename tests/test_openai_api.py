@@ -155,7 +155,7 @@ async def test_flac_through_ffmpeg_is_lossless(monkeypatch, flash_engine):
     ({"response_format": "ogg"}, "response_format: Input should be"),
     ({"input": "  "}, "input: input must not be empty"),
     ({"input": "x" * 40_001}, "input: input must contain at most 40000 characters"),
-    ({"model": None}, "model: Input should be a valid string"),
+    ({"model": 5}, "model: Input should be a valid string"),
 ])
 async def test_bad_requests_are_400s_in_openai_shape(monkeypatch, flash_engine, fields, message):
     monkeypatch.setattr(app_main, "_ffmpeg_found", lambda: False)

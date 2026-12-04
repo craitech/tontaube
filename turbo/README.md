@@ -12,6 +12,8 @@ tontaube serve --model turbo --device cpu
 ```
 
 The first start downloads about 1.9 GB of weights (below) and, unless a prebuilt engine fits, compiles it with `g++`.
+Every route answers with Turbo: `/stream` and `/ws/stream` stream, `/predict` collects the stream into one response,
+and `/v1/audio/speech` takes OpenAI's model names (`tts-1`, ...) or none.
 The CPU needs AVX2, FMA and F16C (the engine refuses to start otherwise, with a message); AVX-VNNI and AVX-512 are used
 when the CPU has them. `TTS_MODEL=turbo LITE_DEVICE=cpu tontaube preflight` checks the CPU flags, the library and the weights
 without starting the server.
@@ -76,7 +78,8 @@ uv run python -m flash.common.build OUT_DIR --turbo --check WEIGHTS  # then spea
 ## Tests
 
 ```bash
-uv run pytest -q tests/test_turbo_build.py tests/test_turbo_defaults.py tests/test_turbo_server.py tests/test_turbo_export.py
+uv run pytest -q tests/test_turbo_build.py tests/test_turbo_defaults.py tests/test_turbo_server.py tests/test_turbo_export.py \
+  tests/test_turbo_gpu_predict.py
 ```
 
 These need no weights. `tests/test_turbo_cpu.py` and `tests/test_turbo_dec_batch.py` use the weights and skip without them.

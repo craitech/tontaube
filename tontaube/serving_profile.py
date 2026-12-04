@@ -302,8 +302,8 @@ def resolve(environ: MutableMapping[str, str], gpu: tuple[str, int, tuple[int, i
     only = next((s for s in settings if s.name == "STREAM_MODEL_ONLY"), None)
     if only is not None and (only.kept or only.value) == "1":
         notes.append("STREAM_MODEL_ONLY=1: this server serves the streaming model (TontaubeV1.1-turbo) only; the "
-                     "default model is not loaded and its requests, /predict and /encode_voice are refused (422 "
-                     "model_not_loaded)")
+                     "default model is not loaded: requests that name it and /encode_voice are refused (422 "
+                     "model_not_loaded), every other route speaks with the streaming model")
     profile.notes = notes
     return profile
 

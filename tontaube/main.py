@@ -1278,21 +1278,14 @@ async def _synthesize_turbo_cpu(req: TTSRequest) -> dict:
 async def _synthesize(req: TTSRequest) -> dict:
     if _turbo_cpu():
         return await _synthesize_turbo_cpu(req)
+    if req.model == STREAM_MODEL_NAME:      # a server that loads Turbo answers it in the /predict route itself
+        raise TTSRequestOptionError(
+            f"model {STREAM_MODEL_NAME} is not loaded on this server (STREAM_MODEL_PATH)", code="model_not_loaded",
+        )
     if req.start_mode is not None:
-        raise TTSRequestOptionError(
-            f"start_mode is available on the streaming routes with model {STREAM_MODEL_NAME!r} only",
-            code="start_mode_unsupported",
-        )
+        raise TTSRequestOptionError(f"start_mode needs model {STREAM_MODEL_NAME!r}", code="start_mode_unsupported")
     if req.first_segment is not None:
-        raise TTSRequestOptionError(
-            f"first_segment is available on the streaming routes with model {STREAM_MODEL_NAME!r} only",
-            code="first_segment_unsupported",
-        )
-    if req.model == STREAM_MODEL_NAME:
-        raise TTSRequestOptionError(
-            f"model {STREAM_MODEL_NAME} is available on the streaming routes only (/stream, /ws/stream)",
-            code="model_streaming_only",
-        )
+        raise TTSRequestOptionError(f"first_segment needs model {STREAM_MODEL_NAME!r}", code="first_segment_unsupported")
     engine = await _get_engine()
     if _flash():
         return await _synthesize_flash(req, engine)
@@ -1445,7 +1438,11 @@ OPENAI_PCM_RATE = 24000
 class OpenAISpeechRequest(BaseModel):
     """The body of OpenAI's POST /v1/audio/speech."""
 
-    model: str
+    model: str | None = Field(
+        default=None,
+        description="A Tontaube model name, or any other name (OpenAI's tts-1, tts-1-hd, gpt-4o-mini-tts, ...) or none for "
+                    "the model this server serves.",
+    )
     input: str
     voice: str | None = None
     response_format: Literal["mp3", "opus", "aac", "flac", "wav", "pcm"] = "mp3"
@@ -1540,6 +1537,50 @@ def _default_stream_model(req: TTSRequest, engine) -> TTSRequest:
     if serves_base and ((req.voice_tokens and req.voice_latents is None) or req.prefix_text or req.prefix_tokens):
         return req
     return req.model_copy(update={"model": STREAM_MODEL_NAME})
+
+
+def _predict_selects_stream_model(req: TTSRequest, engine) -> bool:
+    """/predict on a GPU server that loads Turbo: whether the request goes to Turbo (named, or no `model` on a server that
+    serves Turbo alone, `--model turbo`). Its stream is then collected into the one response."""
+    if _flash() or _turbo_cpu() or getattr(engine, "stream_model", None) is None:
+        return False
+    if req.model == STREAM_MODEL_NAME:
+        return True
+    return "model" not in req.model_fields_set and getattr(engine, "serves_default_model", lambda: True)() is False
+
+
+def _stream_model_predict_error(req: TTSRequest):
+    """/predict with Turbo on the GPU: the coded error for a field its collected stream cannot honour, else None."""
+    if req.include_timestamps:
+        return _CodedMessage(f"include_timestamps is not available with model {STREAM_MODEL_NAME} (no word timestamps)",
+                             "timestamps_unsupported_turbo")
+    unsupported = [name for name, given in (
+        ("mossformer2_postprocess", req.mossformer2_postprocess and "mossformer2_postprocess" in req.model_fields_set),
+        ("vibevoice_postprocess=false", req.vibevoice_postprocess is False),
+        ("vllm_priority", req.vllm_priority is not None),
+    ) if given]
+    if unsupported:
+        return _CodedMessage(f"model {STREAM_MODEL_NAME} does not support {', '.join(unsupported)}", "turbo_unsupported_field")
+    if req.voice_tokens and req.voice_latents is None:
+        return _CodedMessage(
+            f"model {STREAM_MODEL_NAME} needs the voice reference as audio (voice_audio_b64 or voice_path) or "
+            "voice_tokens with their voice_latents (/encode_voice)", "model_voice_tokens_unsupported")
+    if req.prefix_text or req.prefix_tokens:
+        return _CodedMessage(f"model {STREAM_MODEL_NAME} does not support prefix_text / prefix_tokens", "model_prefix_unsupported")
+    return None
+
+
+def _openai_model(name: str | None, engine) -> str:
+    """/v1/audio/speech: the model a request's `model` selects. A Tontaube model name selects that model (one this server
+    did not load is refused by _model_error); OpenAI's names (tts-1, tts-1-hd, gpt-4o-mini-tts, ...), any other name and
+    none select the model this server serves: Turbo where it is the only one (`--model turbo`, GPU or CPU), else
+    TontaubeV1.1."""
+    name = canonical_model_name(name) if name else None
+    if name in (MODEL_VERSION, STREAM_MODEL_NAME):
+        return name
+    if _turbo_cpu() or getattr(engine, "serves_default_model", lambda: True)() is False:
+        return STREAM_MODEL_NAME
+    return MODEL_VERSION
 
 
 def _stream_format(req: TTSRequest) -> str:
@@ -1941,6 +1982,30 @@ def create_app():
         rate = _stream_sample_rate(req, engine)
         return text, ({**kwargs, "sample_rate": rate} if rate != getattr(engine, "sample_rate", DUALCODEC_SAMPLE_RATE) else kwargs)
 
+    async def _synthesize_stream_model(req: TTSRequest, engine) -> dict:
+        """/predict with Turbo on the GPU: its stream (the generation of /stream) collected, then edge trim and encoding
+        as for TontaubeV1.1, as the CPU server's /predict does."""
+        error = _stream_model_predict_error(req) or _model_error(req, engine)
+        if error:
+            raise TTSRequestOptionError(str(error), code=getattr(error, "code", None))
+        if not engine.can_stream:
+            raise TTSRequestOptionError(f"model {STREAM_MODEL_NAME} needs VibeVoice, which this server did not load",
+                                        code="vibevoice_unavailable")
+        text, kwargs = _stream_inputs(req, engine)
+        sample_rate = kwargs.get("sample_rate") or getattr(engine, "sample_rate", DUALCODEC_SAMPLE_RATE)
+        pieces = [_float_samples(piece) async for piece in engine.generate_streaming(text=text, **kwargs)]
+        audio = np.concatenate(pieces) if pieces else np.zeros(0, np.float32)
+        if not len(audio):
+            raise TTSRequestOptionError("text contains nothing to speak")
+        if req.trim_silence_padding_ms is not None:
+            audio = _trim_boundary_silence(audio, padding_ms=req.trim_silence_padding_ms, sample_rate=sample_rate)
+        audio_bytes, mime_type = await _asyncio.to_thread(_encode_audio, audio, req.format, req.bitrate, sample_rate)
+        return TTSResponse(
+            audio_b64=base64.b64encode(audio_bytes).decode("ascii"),
+            mime_type=mime_type,
+            sample_rate=sample_rate,
+        ).model_dump()
+
     def _streaming_kwargs(req: TTSRequest, preprocessor, segment_controls=None, initial_seconds=None) -> dict:
         if initial_seconds is None and req.model != STREAM_MODEL_NAME:
             initial_seconds = req.streaming_initial_seconds
@@ -1991,7 +2056,16 @@ def create_app():
             return JSONResponse(content=_error_body(
                 "quality_guard is for the streaming routes (/stream, /ws/stream)", "quality_guard_stream_only"), status_code=422)
         async with _request_slots:
-            result = await synthesize(req)
+            engine = None if _flash() or _turbo_cpu() else await _get_engine()
+            if engine is not None and _predict_selects_stream_model(req, engine):
+                req = req.model_copy(update={"model": STREAM_MODEL_NAME})
+                if req.priority == "high":
+                    async with get_gate().high():
+                        result = await _synthesize_stream_model(req, engine)
+                else:
+                    result = await _synthesize_stream_model(req, engine)
+            else:
+                result = await synthesize(req)
         return JSONResponse(content=result)
 
     @app.post(
@@ -2259,6 +2333,8 @@ def create_app():
         @app.get("/v1/models", description="OpenAI-compatible model list: the served model.")
         async def openai_models():
             name = "TontaubeV1.1 Flash" if _flash() else STREAM_MODEL_NAME if _turbo_cpu() else MODEL_VERSION
+            if name == MODEL_VERSION and _engine_ready.is_set():
+                name = _openai_model(None, await _get_engine())     # Turbo where it is the only model
             return {"object": "list", "data": [{"id": name, "object": "model", "owned_by": "tontaube"}]}
 
         @app.post(
@@ -2298,12 +2374,12 @@ def create_app():
                 return _openai_error("speech is unavailable because VibeVoice is not loaded", 503)
             voice_path = None if _flash() else _openai_voice_path(body.voice)
             try:
-                # The streaming model is chosen by name ("model": "TontaubeV1.1-turbo"); any other name is the
-                # default model, as before. A server that serves only the streaming model refuses the latter.
-                turbo = (canonical_model_name(body.model) == STREAM_MODEL_NAME or _turbo_cpu()) and not _flash()
+                # A Tontaube model name selects that model (refused when this server did not load it); any other
+                # name, or none, the model this server serves (_openai_model). Flash has its one model.
+                model = None if _flash() else _openai_model(body.model, engine)
                 req = TTSRequest(
                     text=body.input,
-                    **({"model": STREAM_MODEL_NAME} if turbo else {}),
+                    **({"model": model} if model else {}),
                     **({"verbalizer": body.verbalizer} if body.verbalizer is not None else {}),
                     **({"voice_path": voice_path} if voice_path else {}),
                 )

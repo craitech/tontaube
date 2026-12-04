@@ -80,11 +80,14 @@ async def test_openai_route_names_the_streaming_model(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_openai_route_on_a_stream_model_only_server_refuses_other_names(monkeypatch):
+async def test_openai_route_on_a_stream_model_only_server_maps_other_names_to_it(monkeypatch):
     fake = _StreamOnly()
     response = await _call(monkeypatch, fake, "/v1/audio/speech", _speech(response_format="pcm"), model="v1.1")
+    assert response.status_code == 200 and fake.calls[0]["model"] == STREAM_MODEL_NAME     # "tts-1": the served model
+    response = await _call(monkeypatch, fake, "/v1/audio/speech", _speech(model=MODEL_VERSION, response_format="pcm"),
+                           model="v1.1")
     assert response.status_code == 400 and STREAM_MODEL_NAME in response.json()["error"]["message"]
-    assert not fake.calls
+    assert len(fake.calls) == 1
 
 
 @pytest.mark.asyncio

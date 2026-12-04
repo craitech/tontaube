@@ -1,8 +1,8 @@
 """Tests for whitespace / newline handling in sanitize_text_for_tts."""
 import pytest
 
-from app.config import MAX_TEXT_CHARS_PER_CHUNK
-from app.text import sanitize_text_for_tts, split_long_text
+from tontaube.config import MAX_TEXT_CHARS_PER_CHUNK
+from tontaube.text import sanitize_text_for_tts, split_long_text
 
 
 # ---------------------------------------------------------------------------

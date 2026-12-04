@@ -3,7 +3,7 @@
   linear        y[M, N] = x[M, K] @ W^T for M <= 64 rows straight from the stored weights (dense fp16, int8 or
                 int4 codes with a scale and a minimum per group of inputs), with the bias, an activation (Mish, GELU,
                 SiLU(gate) * up for Qwen's merged gate/up matrix) or a residual add fused in. Derived from Tontaube's
-                lite backend (app/lite/gpu/kernels.py).
+                lite backend (tontaube/lite/gpu/kernels.py).
   dequantize    packed codes -> dense fp16 (text prefill of more than 64 tokens, then cuBLAS)
   attention     one query per head over rows [0, len) of the static key/value cache (flash decoding)
   add_rmsnorm, qk_norm_rope_store   the Qwen3 layer glue, positions are real numbers

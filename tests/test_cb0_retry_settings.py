@@ -3,9 +3,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.config import ServerConfig, COLLAPSE_SILENCE_TOKEN_IDS
-from app.cb0_guard import retry_seed
-from app.inference import TTSEngine
+from tontaube.config import ServerConfig, COLLAPSE_SILENCE_TOKEN_IDS
+from tontaube.cb0_guard import retry_seed
+from tontaube.inference import TTSEngine
 
 
 @pytest.mark.parametrize('characters, passes', [(63, False), (64, True), (160, True), (161, False)])
@@ -49,8 +49,8 @@ async def test_retry_temperature_steps_and_resets_without_mutating_sampling(base
     engine._generate_with_engine = AsyncMock(side_effect=[bad] * 4 + [good, good])
     sampling = dict(temperature=base, top_p=0.95, top_k=50, seed=123)
     original = sampling.copy()
-    with patch('app.inference.tokenize_text', return_value=[10]), patch(
-            'app.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
+    with patch('tontaube.inference.tokenize_text', return_value=[10]), patch(
+            'tontaube.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
         for _ in range(2):
             await engine._generate_semantic_segment(
                 seg_idx=0, segments=['a' * 80], prev_chunk_global=None,

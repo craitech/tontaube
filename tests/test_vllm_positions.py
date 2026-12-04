@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 import torch
 
-from app.model.vllm_model import Qwen3DualCodecForCausalLM
+from tontaube.model.vllm_model import Qwen3DualCodecForCausalLM
 
 
 DC_BASE_ID = 151665

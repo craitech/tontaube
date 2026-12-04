@@ -1,4 +1,4 @@
-"""CB0 retry check: rate-aware chars/s window and CB0-CTC guard (app/cb0_guard.py)."""
+"""CB0 retry check: rate-aware chars/s window and CB0-CTC guard (tontaube/cb0_guard.py)."""
 import asyncio
 import dataclasses
 import itertools
@@ -11,8 +11,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import torch
 
-from app import cb0_ctc
-from app.cb0_guard import (
+from tontaube import cb0_ctc
+from tontaube.cb0_guard import (
     RateWindow,
     SegmentGuard,
     interpolate_factor,
@@ -20,8 +20,8 @@ from app.cb0_guard import (
     load_recognizer,
     parse_cb0_header,
 )
-from app.config import DEFAULT_CB0_RATE_CPS_FACTORS, ServerConfig
-from app.inference import TTSEngine
+from tontaube.config import DEFAULT_CB0_RATE_CPS_FACTORS, ServerConfig
+from tontaube.inference import TTSEngine
 
 PLAIN = '<|im_start|>english : audiobook<|im_end|>\n'
 RATE0 = '<|im_start|>english : audiobook<|ctrl_rate_00|><|im_end|>\n'
@@ -69,8 +69,8 @@ def _recognizer(cer_by_code: dict[int, float]):
 
 
 async def _segment(engine, system_tag=PLAIN, text=TEXT, early=False):
-    with patch('app.inference.tokenize_text', return_value=[10]), patch(
-            'app.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
+    with patch('tontaube.inference.tokenize_text', return_value=[10]), patch(
+            'tontaube.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
         codes, _ = await engine._generate_semantic_segment(
             seg_idx=0, segments=[text], prev_chunk_global=None,
             sampling=dict(temperature=0.8, top_p=0.95, top_k=50, seed=1),
@@ -163,7 +163,7 @@ def test_flag_defaults_and_env(monkeypatch):
     config = ServerConfig()
     assert [name for name, field in FLAGS.items() if not getattr(config, field)] == ['CB0_RATE_AWARE_CHUNK_CHARS']
     assert config.cb0_rate_cps_factors == {0: 0.70, 4: 1.30}
-    assert config.cb0_rate_cps_factors_json.endswith('app/cb0_rate_window_factors.json')
+    assert config.cb0_rate_cps_factors_json.endswith('tontaube/cb0_rate_window_factors.json')
     engine = TTSEngine(config)
     assert engine.rate_window.factor('audiobook', 0) == pytest.approx(0.92) and engine.rate_chunk_window is None
     for name in FLAGS:
@@ -180,7 +180,7 @@ def test_flag_defaults_and_env(monkeypatch):
 
 
 def test_merge_flag_defaults():
-    import app.config as config_module
+    import tontaube.config as config_module
     if os.environ.get('MERGE_SHORT_PIECES') or os.environ.get('MERGE_SHORT_CLIENT_SEGMENTS'):
         pytest.skip('merge flags set in the environment')
     assert config_module.MERGE_SHORT_PIECES is True
@@ -189,7 +189,7 @@ def test_merge_flag_defaults():
 
 @pytest.mark.parametrize('count_digital', [False, True])
 def test_digital_silence_counts_only_with_its_flag(count_digital):
-    from app.config import DC_SILENCE_TOKEN, SILENCE_TOKEN_IDS
+    from tontaube.config import DC_SILENCE_TOKEN, SILENCE_TOKEN_IDS
     assert DC_SILENCE_TOKEN == 15478 and DC_SILENCE_TOKEN not in SILENCE_TOKEN_IDS
     engine = TTSEngine(_config(cb0_silence_count_digital=count_digital))
     codes = [3716] + [DC_SILENCE_TOKEN] * 44 + [20] * 55     # a runaway: 88 % digital silence early
@@ -372,7 +372,7 @@ def test_recogniser_loads_from_cb0_bundle_dir(tmp_path):
 # ---------------------------------------------------------------------------
 
 def _slider_engine(**kwargs) -> TTSEngine:
-    from app.controls import ControlCatalog, ControlSpec
+    from tontaube.controls import ControlCatalog, ControlSpec
     engine = TTSEngine(_config(**{"cb0_rate_aware_chunk_chars": True, **kwargs}))
     engine.controls = ControlCatalog([ControlSpec("rate", 5), ControlSpec("pause", 5)])
     return engine
@@ -428,8 +428,8 @@ def _sampling():
 
 
 async def _predict_semantic(engine, n_segments=3):
-    with patch('app.inference.tokenize_text', side_effect=_tokenize) as tok, patch(
-            'app.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
+    with patch('tontaube.inference.tokenize_text', side_effect=_tokenize) as tok, patch(
+            'tontaube.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
         codes, _ = await engine._generate_semantic(
             SEG_TEXTS[:n_segments], sampling=_sampling(), voice_prompt=(None, None),
             max_new_tokens=400, system_tag=PLAIN, use_context=True)
@@ -443,8 +443,8 @@ async def _stream_semantic(engine, n_segments=3):
     engine._generate_all_acoustic_for_segment = AsyncMock()
     engine._emit_vv_incremental = AsyncMock(return_value=(None, 0))
     engine.engines = [MagicMock() for _ in range(4)]
-    with patch('app.inference.tokenize_text', side_effect=_tokenize) as tok, patch(
-            'app.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
+    with patch('tontaube.inference.tokenize_text', side_effect=_tokenize) as tok, patch(
+            'tontaube.inference.SamplingParams', side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
         async for _ in engine._generate_streaming_inner(SEG_TEXTS[:n_segments], max_new_tokens=400):
             pass
     engine.windows = [c.args[0] for c in tok.call_args_list]
@@ -456,7 +456,7 @@ def _restart_window(engine, seg_idx, n_segments):
 
 
 def test_restart_window_is_segment_0_shaped_at_i():
-    from app.config import TEXT_MARKER
+    from tontaube.config import TEXT_MARKER
     engine = TTSEngine(_config())
     segs = ['First one.', 'Second one.', 'Third one is longer than fifty characters in total, really.',
             'Fourth.']
@@ -482,7 +482,7 @@ def test_restart_window_is_segment_0_shaped_at_i():
 
 
 def test_chain_has_no_earlier_segment_fallback():
-    from app.cb0_guard import PrevAudioChain
+    from tontaube.cb0_guard import PrevAudioChain
     chain = PrevAudioChain(0.5)
     assert not chain.drops_context(0)
     chain.add([1], 0.1)
@@ -633,7 +633,7 @@ async def test_digits_count_four_chars_in_the_rate_check():
 
 
 def test_control_catalog(tmp_path):
-    from app.controls import ControlCatalog
+    from tontaube.controls import ControlCatalog
 
     (tmp_path / 'controls.json').write_text(json.dumps({'specs': [
         {'name': 'rate', 'n_bins': 5, 'description': 'speaking rate', 'low_description': 'much slower',

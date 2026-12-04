@@ -11,12 +11,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import torch
 
-import app.dualcodec_utils as du
-import app.main as app_main
-import app.mossformer2_postprocessor as mossformer_module
-from app.config import DUALCODEC_SAMPLE_RATE, ServerConfig
-from app.inference import TTSEngine
-from app.main import TTSRequest
+import tontaube.dualcodec_utils as du
+import tontaube.main as app_main
+import tontaube.mossformer2_postprocessor as mossformer_module
+from tontaube.config import DUALCODEC_SAMPLE_RATE, ServerConfig
+from tontaube.inference import TTSEngine
+from tontaube.main import TTSRequest
 
 HZ = 12.5
 SPT = 1920  # samples per DualCodec token at 24 kHz
@@ -55,10 +55,10 @@ def fake_vv_decode(_vv, frames, cache=None):
 
 @pytest.fixture
 def fakes():
-    with patch("app.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
-            patch("app.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
-            patch("app.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
-            patch("app.inference.free_memory"):
+    with patch("tontaube.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
+            patch("tontaube.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
+            patch("tontaube.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
+            patch("tontaube.inference.free_memory"):
         yield
 
 
@@ -137,7 +137,7 @@ def test_config_env_parsing(monkeypatch):
 async def test_predict_zero_is_bit_identical_to_pre_flag(fakes, n, vv, end_fix):
     engine, _, _ = _predict_engine(0.0, end_fix, n, vv)
     capture = _CaptureDecode()
-    with patch("app.inference.decode_chunked_with_context", side_effect=capture):
+    with patch("tontaube.inference.decode_chunked_with_context", side_effect=capture):
         audio, _ = await engine.generate("Test text.", temperature=0.6)
     assert audio is capture.returned                       # the decode output itself, as before the flag
     assert audio.dtype == capture.copy.dtype and torch.equal(audio, capture.copy)
@@ -152,7 +152,7 @@ async def test_predict_default_scales_after_the_end_fix(fakes, monkeypatch, n, v
     engine, sem, ac = _predict_engine(ServerConfig().output_headroom_db, end_fix, n, vv)
     assert engine.config.output_headroom_db == 3.6
     capture = _CaptureDecode()
-    with patch("app.inference.decode_chunked_with_context", side_effect=capture):
+    with patch("tontaube.inference.decode_chunked_with_context", side_effect=capture):
         audio, _ = await engine.generate("Test text.", temperature=0.6)
     assert torch.equal(audio, capture.copy * GAIN_36)      # decode (incl. end fix) first, then the gain
     assert audio.abs().max() == pytest.approx(capture.copy.abs().max().item() * 0.6607, rel=1e-4)
@@ -171,8 +171,8 @@ async def test_predict_gain_comes_after_the_silence_retry_check():
     engine, _, _ = _predict_engine(3.6, True, 100)
     engine._generate_acoustic = AsyncMock(return_value=[2] * 100)
     audio = torch.full((1, 1, 2400), 0.0025)
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=audio) as decode:
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=audio) as decode:
         result, _ = await engine.generate("Test text.", temperature=0.6)
     assert decode.call_count == 1 and engine._generate_semantic.await_count == 1
     assert result is audio and torch.equal(result, torch.full((1, 1, 2400), 0.0025) * GAIN_36)
@@ -215,8 +215,8 @@ async def test_predict_gain_comes_before_trim_and_mossformer(monkeypatch, headro
     monkeypatch.setattr(app_main, "_get_engine", get_engine)
     monkeypatch.setattr(app_main, "_encode_audio", encode_audio)
     monkeypatch.setattr(mossformer_module, "get_mossformer2_postprocessor", lambda: Postprocessor())
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=decoded.clone()):
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=decoded.clone()):
         await app_main._synthesize(TTSRequest(text="Test", trim_silence_padding_ms=0))
 
     pre_flag = app_main._trim_boundary_silence(decoded, padding_ms=0)     # today's /predict: decode -> trim

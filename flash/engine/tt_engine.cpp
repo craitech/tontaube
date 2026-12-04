@@ -1,5 +1,5 @@
 // Transformer decode steps on a CPU (NEON on aarch64, WebAssembly SIMD in the browser build, AVX2 / AVX-512 on x86
-// through app/native/kern, chosen at run time).
+// through tontaube/native/kern, chosen at run time).
 //
 // Weight formats:
 //   q4: codes uint8 [N][K/64][32] (byte i: input i low nibble, input i + 32 high nibble), fp16 scale/min per group
@@ -63,7 +63,7 @@ typedef web_half kv_t;
 typedef web_half kv_t;  // fp16, as in the browser build: half the cache traffic of float
 #endif
 #if defined(TT_X86) || defined(TT_ARM)
-#define TT_KERN 1  // native builds: the shared kernels of app/native/kern, instruction set chosen at run time
+#define TT_KERN 1  // native builds: the shared kernels of tontaube/native/kern, instruction set chosen at run time
 // the kern kernels (instruction set chosen at run time); false: the portable reference code (checks)
 #ifdef TT_X86
 static bool g_kf = kern::has_avx2();

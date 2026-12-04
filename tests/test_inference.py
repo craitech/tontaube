@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch, call
 import pytest
 import torch
 
-from app.config import (
+from tontaube.config import (
     ServerConfig,
     DUALCODEC_SAMPLE_RATE,
     SEMANTIC_VOCAB_SIZE,
@@ -13,7 +13,7 @@ from app.config import (
     ORDINARY_SILENCE_TOKEN_IDS,
     SILENCE_TOKEN_IDS,
 )
-from app.inference import TTSEngine
+from tontaube.inference import TTSEngine
 
 
 # ---------------------------------------------------------------------------
@@ -249,7 +249,7 @@ class TestSemanticRetry:
         return [self.dc_base + i for i in range(5)] + [self.eos_id]
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_succeeds_first_try(self, mock_tok):
         # 50 tokens → 4s, need CPS 6-18 → need 24-72 chars
         text = "a]" * 25  # 50 chars → CPS=12.5 ✓
@@ -268,13 +268,13 @@ class TestSemanticRetry:
         assert self.engine._generate_with_engine.call_count == 1
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_token_budget_includes_forced_initial_silence(self, mock_tok):
         self.engine.config.force_first_silence = True
         output = self._make_good_output(12)
         self.engine._generate_with_engine = AsyncMock(return_value=output)
 
-        with patch("app.inference.SamplingParams",
+        with patch("tontaube.inference.SamplingParams",
                    side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
             codes, _ = await self.engine._generate_semantic(
                 ["short text"],
@@ -290,12 +290,12 @@ class TestSemanticRetry:
         assert len(codes) == 13
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_streaming_prefix_counts_toward_total_token_budget(self, mock_tok):
         early_prefix = list(range(30))
         self.engine._generate_with_engine = AsyncMock(return_value=[self.eos_id])
 
-        with patch("app.inference.SamplingParams",
+        with patch("tontaube.inference.SamplingParams",
                    side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
             codes, _ = await self.engine._generate_semantic(
                 ["short text"],
@@ -312,7 +312,7 @@ class TestSemanticRetry:
         assert len(codes) == 30
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_retries_on_too_few_tokens(self, mock_tok):
         text = "a" * 50
         bad = self._make_bad_short_output()
@@ -330,14 +330,14 @@ class TestSemanticRetry:
         assert self.engine._generate_with_engine.call_count == 2
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_collapse_bias_scales_on_retry_while_ordinary_bias_stays_fixed(self, mock_tok):
         text = "a" * 50
         bad = self._make_bad_short_output()
         good = self._make_good_output(50)
         self.engine._generate_with_engine = AsyncMock(side_effect=[bad, good])
 
-        with patch("app.inference.SamplingParams",
+        with patch("tontaube.inference.SamplingParams",
                    side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
             await self.engine._generate_semantic(
                 [text],
@@ -359,7 +359,7 @@ class TestSemanticRetry:
             assert retry_params.logit_bias[global_id] == pytest.approx(-0.2)
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_retries_on_max_tokens(self, mock_tok):
         text = "a" * 15  # 15 chars / (15/12.5)s = 12.5 CPS ✓
         self.engine.config.max_new_tokens = 20
@@ -379,7 +379,7 @@ class TestSemanticRetry:
         assert self.engine._generate_with_engine.call_count == 2
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_exhausts_retries(self, mock_tok):
         bad = self._make_bad_short_output()
         self.engine._generate_with_engine = AsyncMock(return_value=bad)
@@ -428,7 +428,7 @@ class TestSemanticChunkedRetry:
         return [self.dc_base + i for i in range(3)] + [self.marker_id]
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_chunk_retries_on_failure(self, mock_tok):
         bad = self._bad_chunk()
         good1 = self._good_chunk(30)
@@ -476,7 +476,7 @@ class TestUseContextForCb:
         self.marker_id = 3
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text")
+    @patch("tontaube.inference.tokenize_text")
     async def test_semantic_chunked_no_context(self, mock_tok):
         """use_context=False: no text windowing, no prev audio context."""
         mock_tok.return_value = [10, 11]
@@ -500,7 +500,7 @@ class TestUseContextForCb:
             assert '<|text_split|>' not in text_arg
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text")
+    @patch("tontaube.inference.tokenize_text")
     async def test_semantic_chunked_with_context(self, mock_tok):
         """use_context=True: text windowing includes neighbors."""
         mock_tok.return_value = [10, 11]
@@ -523,7 +523,7 @@ class TestUseContextForCb:
         assert '<|text_split|>' in texts[0]
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text")
+    @patch("tontaube.inference.tokenize_text")
     async def test_semantic_no_context_skips_prev_audio(self, mock_tok):
         """use_context=False should not include previous chunk audio tokens."""
         mock_tok.return_value = [10, 11]
@@ -544,7 +544,7 @@ class TestUseContextForCb:
         assert len(call1_input) == len(call2_input)
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text")
+    @patch("tontaube.inference.tokenize_text")
     async def test_semantic_with_context_includes_prev_audio(self, mock_tok):
         """use_context=True should include previous chunk audio tokens for chunk 1+."""
         mock_tok.return_value = [10, 11]
@@ -587,7 +587,7 @@ class TestAcousticChunkedUseContext:
         self.engine.engines = [MagicMock(), MagicMock(), MagicMock()]
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text")
+    @patch("tontaube.inference.tokenize_text")
     async def test_no_context_no_prev_segment(self, mock_tok):
         """use_context=False: second segment should not include prev segment's codes."""
         mock_tok.return_value = [10, 11]
@@ -617,7 +617,7 @@ class TestAcousticChunkedUseContext:
         assert len(call1_input) == len(call2_input)
 
     @pytest.mark.asyncio
-    @patch("app.inference.tokenize_text")
+    @patch("tontaube.inference.tokenize_text")
     async def test_with_context_includes_prev_segment(self, mock_tok):
         """use_context=True: second segment should include prev segment's codes."""
         mock_tok.return_value = [10, 11]
@@ -669,7 +669,7 @@ class TestGenerateContextRouting:
         self.engine.vv_tokenizer = None
 
     @pytest.mark.asyncio
-    @patch("app.inference.decode_chunked_with_context",
+    @patch("tontaube.inference.decode_chunked_with_context",
            return_value=torch.ones(1, 1, 1000))
     async def test_semantic_context_and_independent_acoustics(self, mock_decode):
         """CB0 uses chunk context while acoustic chunks remain independent."""
@@ -692,7 +692,7 @@ class TestGenerateContextRouting:
             assert c[1]["use_context"] is False
 
     @pytest.mark.asyncio
-    @patch("app.inference.decode_chunked_with_context",
+    @patch("tontaube.inference.decode_chunked_with_context",
            return_value=torch.ones(1, 1, 1000))
     async def test_default_context_only_cb0(self, mock_decode):
         """The context strategy is stable when callers use default arguments."""

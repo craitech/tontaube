@@ -4,9 +4,9 @@ import re
 import httpx
 import pytest
 
-import app.main as app_main
-from app.main import create_app, server_bind_address
-from app.ui_server import (
+import tontaube.main as app_main
+from tontaube.main import create_app, server_bind_address
+from tontaube.ui_server import (
     UI_DIR,
     UI_ROUTES,
     available_ui_voices,
@@ -180,8 +180,8 @@ def test_ui_voice_catalog_uses_local_files_without_exposing_paths(tmp_path, monk
 
 @pytest.mark.asyncio
 async def test_voice_catalog_requires_key_when_api_authentication_is_enabled(monkeypatch):
-    monkeypatch.setattr("app.config.REQUIRE_API_KEY", True)
-    monkeypatch.setattr("app.config.TTS_API_KEY", "test-secret")
+    monkeypatch.setattr("tontaube.config.REQUIRE_API_KEY", True)
+    monkeypatch.setattr("tontaube.config.TTS_API_KEY", "test-secret")
     client = _client(create_app())
 
     assert (await client.get("/")).status_code == 200
@@ -216,7 +216,7 @@ def test_server_bind_address_defaults_to_loopback(monkeypatch):
 
 def test_api_cli_runs_preflight_before_starting_uvicorn(monkeypatch):
     calls = []
-    monkeypatch.setattr("app.preflight.main", lambda: calls.append("preflight"))
+    monkeypatch.setattr("tontaube.preflight.main", lambda: calls.append("preflight"))
     monkeypatch.setattr(app_main, "server_bind_address", lambda: ("127.0.0.1", 8080))
     monkeypatch.setattr(
         "uvicorn.run",
@@ -234,7 +234,7 @@ def test_api_cli_runs_preflight_before_starting_uvicorn(monkeypatch):
 async def test_cors_is_disabled_by_default_and_scoped_when_configured(monkeypatch):
     origin = "http://127.0.0.1:3000"
 
-    monkeypatch.setattr("app.config.CORS_ALLOWED_ORIGINS", ())
+    monkeypatch.setattr("tontaube.config.CORS_ALLOWED_ORIGINS", ())
     default_client = _client(create_app())
     default_response = await default_client.options(
         "/predict",
@@ -243,7 +243,7 @@ async def test_cors_is_disabled_by_default_and_scoped_when_configured(monkeypatc
     assert "access-control-allow-origin" not in default_response.headers
     await default_client.aclose()
 
-    monkeypatch.setattr("app.config.CORS_ALLOWED_ORIGINS", (origin,))
+    monkeypatch.setattr("tontaube.config.CORS_ALLOWED_ORIGINS", (origin,))
     cors_client = _client(create_app())
     allowed = await cors_client.options(
         "/predict",
@@ -267,9 +267,9 @@ async def test_cors_is_disabled_by_default_and_scoped_when_configured(monkeypatc
 @pytest.mark.asyncio
 async def test_authenticated_cors_preflight_does_not_require_api_key(monkeypatch):
     origin = "http://127.0.0.1:3000"
-    monkeypatch.setattr("app.config.CORS_ALLOWED_ORIGINS", (origin,))
-    monkeypatch.setattr("app.config.REQUIRE_API_KEY", True)
-    monkeypatch.setattr("app.config.TTS_API_KEY", "test-secret")
+    monkeypatch.setattr("tontaube.config.CORS_ALLOWED_ORIGINS", (origin,))
+    monkeypatch.setattr("tontaube.config.REQUIRE_API_KEY", True)
+    monkeypatch.setattr("tontaube.config.TTS_API_KEY", "test-secret")
     client = _client(create_app())
 
     preflight = await client.options(

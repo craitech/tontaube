@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from app.config import (
+from tontaube.config import (
     ACOUSTIC_VOCAB_SIZE,
     MAX_PREFIX_TOKENS_PER_ROW,
     MAX_REQUEST_TEXT_CHARS,
@@ -19,8 +19,8 @@ from app.config import (
     build_system_prompt,
     normalize_language,
 )
-from app.inference import TTSEngine
-from app.main import (
+from tontaube.inference import TTSEngine
+from tontaube.main import (
     TTSRequest,
     TTSRequestOptionError,
     _bitrate_number,
@@ -49,7 +49,7 @@ def test_complete_opus_response_uses_ogg_opus_mime(monkeypatch):
             target.write(b"ogg-opus")
 
     monkeypatch.setattr(
-        "app.main.AudioSegment.from_file",
+        "tontaube.main.AudioSegment.from_file",
         lambda *_args, **_kwargs: EncodedAudio(),
     )
     encoded, mime = _encode_audio(_FakeAudio(), "opus", "64k")
@@ -88,8 +88,8 @@ def test_request_builds_exact_training_label():
 
 
 def test_sampling_defaults():
-    from app.config import ServerConfig
-    from app.inference import TTSEngine
+    from tontaube.config import ServerConfig
+    from tontaube.inference import TTSEngine
 
     sampling = TTSEngine(ServerConfig())._resolve_params(voice_tokens=[[1, 2], [3, 4], [5, 6], [7, 8]])[0]
     assert (sampling["temperature"], sampling["frequency_penalty"]) == (0.7, 0.1)

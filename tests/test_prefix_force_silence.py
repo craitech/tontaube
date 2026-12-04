@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.config import ServerConfig
+from tontaube.config import ServerConfig
 from tests.test_inference import TestSemanticRetry
 
 
@@ -28,7 +28,7 @@ class TestPrefixForceSilence:
         if with_prefix:
             prefix = {"text": "Before,", "semantic_codes": [5] * 7,
                       "semantic_global": [self.dc_base + 5] * 7}
-        with patch("app.inference.SamplingParams", side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
+        with patch("tontaube.inference.SamplingParams", side_effect=lambda **kwargs: SimpleNamespace(**kwargs)):
             codes, _ = await self.engine._generate_semantic(
                 ["short text"], sampling={"temperature": 0.9, "top_p": 0.95, "top_k": 10, "frequency_penalty": 0.0, "seed": None},
                 voice_prompt=(None, None), max_new_tokens=50, prefix=prefix)
@@ -36,7 +36,7 @@ class TestPrefixForceSilence:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("flag, with_prefix, n", [(True, True, 7 + 13), (False, True, 7 + 12), (True, False, 13), (False, False, 13)])
-    @patch("app.inference.tokenize_text", return_value=[10, 11, 12])
+    @patch("tontaube.inference.tokenize_text", return_value=[10, 11, 12])
     async def test_forced_silence(self, mock_tok, flag, with_prefix, n):
         codes = await self._codes(flag, with_prefix)
         assert len(codes) == n

@@ -1,6 +1,6 @@
 // ARM lin_q checks: quant = ref bit for bit; dot / i8mm tiles = a scalar emulation of their float sequence with exact
 // int64 dots (bit for bit); dot == i8mm; per-row identity (row alone, shuffled row pointers, other splits); vs double.
-//   g++ -O2 -std=c++17 -fopenmp -I app/native tests/native/lin_q_neon_test.cpp (aarch64)
+//   g++ -O2 -std=c++17 -fopenmp -I tontaube/native tests/native/lin_q_neon_test.cpp (aarch64)
 #include <omp.h>
 
 #include <chrono>

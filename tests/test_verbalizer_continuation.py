@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.verbalizer_context import context_tail, match_first_case
-from app.verbalizer_guard import check_growth, check_output, prepare, split_continuation
+from tontaube.verbalizer_context import context_tail, match_first_case
+from tontaube.verbalizer_guard import check_growth, check_output, prepare, split_continuation
 
 # The serving verbalizer's reading of the raw rest "or dairy, but ...": its own system instructions, twice,
 # 1,166 chars.
@@ -148,7 +148,7 @@ def test_split_continuation(context, rest, output, expected):
 
 def _verbalizer(readings, growth_guard=True):
     """A Verbalizer whose model call returns readings[text] (the text itself when not listed); records the calls."""
-    from app.verbalizer import Verbalizer
+    from tontaube.verbalizer import Verbalizer
 
     v = Verbalizer.__new__(Verbalizer)
     v.growth_guard = growth_guard
@@ -232,7 +232,7 @@ def test_growth_guard_flag_off_restores_the_misread_guard_alone():
 
 
 def test_joint_reading_error_falls_back_to_the_rest_alone(caplog, monkeypatch):
-    from app.verbalizer import COUNTS
+    from tontaube.verbalizer import COUNTS
 
     monkeypatch.setattr(logging.getLogger("tontaube"), "propagate", True)   # caplog listens on the root logger
 
@@ -255,7 +255,7 @@ def test_joint_reading_error_falls_back_to_the_rest_alone(caplog, monkeypatch):
 
 
 def test_fallbacks_are_counted_and_logged_at_info(caplog, monkeypatch):
-    from app.verbalizer import COUNTS
+    from tontaube.verbalizer import COUNTS
 
     monkeypatch.setattr(logging.getLogger("tontaube"), "propagate", True)
 
@@ -331,7 +331,7 @@ class _FakeEngine:
 @pytest.fixture
 def main(monkeypatch):
     pytest.importorskip("fastapi")
-    import app.main as main
+    import tontaube.main as main
     return main
 
 
@@ -392,7 +392,7 @@ async def test_stream_only_the_first_segment_gets_the_context(main, monkeypatch)
 
 
 def test_config_flags_default_on(monkeypatch):
-    from app.config import ServerConfig
+    from tontaube.config import ServerConfig
     for name in ("VERBALIZE_PREFIX_CONTEXT", "VERBALIZER_GROWTH_GUARD"):
         monkeypatch.delenv(name, raising=False)
     config = ServerConfig()

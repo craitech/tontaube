@@ -3,9 +3,9 @@ import unicodedata
 
 import pytest
 
-from app.model.text_vocab import ALLOWED_CHARS, STRUCTURAL_TOKENS, clean_text, strip_markup, text_token_rows
-from app.text import sanitize_text_for_tts
-from app.utils import _char_token_cache, tokenize_text
+from tontaube.model.text_vocab import ALLOWED_CHARS, STRUCTURAL_TOKENS, clean_text, strip_markup, text_token_rows
+from tontaube.text import sanitize_text_for_tts
+from tontaube.utils import _char_token_cache, tokenize_text
 
 
 class FakeTokenizer:
@@ -97,7 +97,7 @@ def test_text_token_rows_cover_everything_tokenize_text_produces():
 
 
 def test_api_rejects_text_without_readable_characters():
-    from app.main import TTSRequestOptionError, _prepare_raw_text
+    from tontaube.main import TTSRequestOptionError, _prepare_raw_text
 
     with pytest.raises(TTSRequestOptionError):
         _prepare_raw_text("你好 <<laugh>>")
@@ -119,7 +119,7 @@ def test_tokenize_text_maps_server_rendered_model_tokens():
 
 
 def test_separators_are_not_read_as_text():
-    from app.model.text_vocab import strip_separators
+    from tontaube.model.text_vocab import strip_separators
 
     rule = "-" * 72
     assert sanitize_text_for_tts(f"The end of a part.\n\n{rule}\n\nThe next part begins.") == \
@@ -133,7 +133,7 @@ def test_separators_are_not_read_as_text():
 
 
 def test_api_rejects_text_of_separators_only():
-    from app.main import TTSRequestOptionError, _prepare_raw_text
+    from tontaube.main import TTSRequestOptionError, _prepare_raw_text
 
     with pytest.raises(TTSRequestOptionError):
         _prepare_raw_text("-" * 40)

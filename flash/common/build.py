@@ -29,7 +29,8 @@ from pathlib import Path
 FLASH = Path(__file__).resolve().parent.parent
 TEXT = FLASH / "text"
 ENGINE = FLASH / "engine"
-KERN = FLASH.parent / "app" / "native"          # the x86 kernels shared with TontaubeV1.1 (kern/*.h)
+TURBO = FLASH.parent / "turbo"                  # the Turbo CPU engine (turbo/engine/), built by the same code, cached under .../turbo
+KERN = FLASH.parent / "tontaube" / "native"          # the x86 kernels shared with TontaubeV1.1 (kern/*.h)
 TEXT_INCLUDE = ["-I", str(TEXT / "include"), "-I", str(TEXT / "src"), "-I", str(TEXT)]
 RELEASES = "https://github.com/craitech/tontaube/releases/download"
 _LOCK = threading.Lock()
@@ -58,10 +59,11 @@ def host() -> tuple:
     return platform.system(), MACHINES.get(m, m)
 
 
-def cache_dir() -> Path:
+def cache_dir(sub: str = "flash") -> Path:
+    """The cache folder of Flash's libraries ("flash") or of Turbo's ("turbo")."""
     root = os.environ.get("TONTAUBE_CACHE_DIR")
     base = Path(root).expanduser() if root else Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "tontaube"
-    return base / "flash"
+    return base / sub
 
 
 def text_sources() -> list:
@@ -82,14 +84,47 @@ def text_units():
     return "flash_text", [(s, flags) for s in text_sources()], [TEXT], "text front end"
 
 
+def turbo_units(program: str = "turbo_run"):
+    """(name, units, roots, what) of Turbo's CPU chain: the library turbo_cpu (the engine of the server, C API; build with
+    exe=False, prebuilt in the release like Flash's) or a command line, turbo_run (CB0 + adapter -> latents) or turbo_dev
+    (the whole chain: + Flash's VVDec decoder -> PCM; programs: exe=True, never prebuilt). No -march: the
+    SIMD kernels carry target attributes and are chosen at run time. The phone engine's unit gets -mf16c, which the scalar
+    path's fp16 conversion needs, and -mfma, which lets the compiler contract a * b + c in the scalar code (attention,
+    norms, sampling) as the desktop build's -march=native does: without it the latents differ in the last bits (measured:
+    129 instead of 128 latents on the first bench cell). The engine requires AVX2, FMA and F16C anyway. The decoder's unit
+    (turbo_dec.cpp, Flash's engine in an anonymous namespace) is built with exactly Flash's own flags: its audio is the
+    audio of Flash's release."""
+    engine = TURBO / "engine"
+    chain_flags = ["-std=c++17", "-O3", "-mf16c", "-mfma", "-I", str(engine)]
+    if program == "turbo_run":
+        return "turbo_run", [(engine / "turbo_run.cpp", chain_flags)], [engine], "Turbo CPU chain (turbo_run)"
+    if program == "turbo_dev":
+        dec_flags = ["-std=c++17", "-O3", "-I", str(engine), "-I", str(ENGINE), "-I", str(KERN)]
+        return ("turbo_dev", [(engine / "turbo_dev.cpp", chain_flags), (engine / "turbo_dec.cpp", dec_flags)],
+                [engine, ENGINE, KERN / "kern"], "Turbo CPU chain with decoder (turbo_dev)")
+    if program == "turbo_cpu":
+        # the shared library of the server (libturbo_cpu: C API of turbo_native.cpp, loaded through ctypes by turbo/cpu/engine.py):
+        # the same two units as turbo_dev, with only the C API visible (the two engines' names stay inside the library)
+        hidden = ["-fvisibility=hidden"]
+        dec_flags = ["-std=c++17", "-O3", "-I", str(engine), "-I", str(ENGINE), "-I", str(KERN)]
+        return ("turbo_cpu", [(engine / "turbo_native.cpp", chain_flags + hidden), (engine / "turbo_dec.cpp", dec_flags + hidden)],
+                [engine, ENGINE, KERN / "kern"], "Turbo CPU engine")
+    raise ValueError(f"unknown Turbo program {program!r}")
+
+
+def _ldflags(sysd: dict, exe: bool) -> list:
+    """The link flags of a shared library, or (exe) of a program: the same without -shared / -dynamiclib."""
+    return [f for f in sysd["ldflags"] if not (exe and f in ("-shared", "-dynamiclib"))]
+
+
 def _rel(s: str) -> str:
     """A path or flag with the repository's folder taken out (the hash is the same wherever the repository lies)."""
     return s.replace(str(FLASH.parent), ".").replace("\\", "/")
 
 
-def library_name(name: str, units: list, roots: list, what: str, system=None) -> str:
-    """lib<name>-<system>-<machine>-<hash><suffix>: the hash covers every source file under `roots` (line ends as LF),
-    the units with their flags, and the system and machine (host() unless given)."""
+def library_name(name: str, units: list, roots: list, what: str, system=None, exe: bool = False) -> str:
+    """lib<name>-<system>-<machine>-<hash><suffix> (exe: <name>-<system>-<machine>-<hash>[.exe]): the hash covers every
+    source file under `roots` (line ends as LF), the units with their flags, and the system and machine (host() unless given)."""
     system = system or host()
     files = sorted({p for r in roots for p in Path(r).rglob("*") if p.suffix in (".cpp", ".h", ".inc")})
     if not files:
@@ -100,7 +135,9 @@ def library_name(name: str, units: list, roots: list, what: str, system=None) ->
         h.update(p.relative_to(FLASH.parent).as_posix().encode() + b"\0" + p.read_bytes().replace(b"\r\n", b"\n"))
     for src, flags in units:
         h.update("\0".join(_rel(f) for f in [str(src), *flags, *sysd["cflags"]]).encode() + b"\n")
-    h.update("\0".join(sysd["ldflags"]).encode())
+    h.update("\0".join(_ldflags(sysd, exe)).encode())
+    if exe:
+        return f"{name}-{sysd['tag']}-{system[1]}-{h.hexdigest()[:16]}{'.exe' if sysd['tag'] == 'windows' else ''}"
     return f"lib{name}-{sysd['tag']}-{system[1]}-{h.hexdigest()[:16]}{sysd['suffix']}"
 
 
@@ -117,8 +154,8 @@ def compiler(sysd: dict):
     return None
 
 
-def build(lib: Path, units: list, what: str, sysd: dict, cxx: str):
-    """Compiles the units in parallel and links them into lib (written atomically)."""
+def build(lib: Path, units: list, what: str, sysd: dict, cxx: str, exe: bool = False):
+    """Compiles the units in parallel and links them into lib (written atomically); exe: a program, not a shared library."""
     lib.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=lib.parent) as tmp:
         def compile_one(k_unit):
@@ -131,7 +168,7 @@ def build(lib: Path, units: list, what: str, sysd: dict, cxx: str):
         with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as ex:
             objs = list(ex.map(compile_one, enumerate(units)))
         part = Path(tmp) / lib.name
-        r = subprocess.run([cxx, *sysd["ldflags"], "-o", str(part), *objs], capture_output=True, text=True)
+        r = subprocess.run([cxx, *_ldflags(sysd, exe), "-o", str(part), *objs], capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError(f"linking the {what} failed:\n{r.stderr[-4000:]}")
         _place(part, lib)
@@ -154,7 +191,7 @@ def version():
         pass
     try:
         from importlib.metadata import version as package_version
-        return package_version("tontaube-inference")
+        return package_version("tontaube")
     except Exception:                                # noqa: BLE001
         return None
 
@@ -193,12 +230,15 @@ def prebuilt(lib: Path, what: str) -> bool:
     return True
 
 
-def library(name: str, units: list, roots: list, what: str) -> Path:
+def library(name: str, units: list, roots: list, what: str, sub: str = "flash", exe: bool = False) -> Path:
     """The path of the library (library_name), from the cache, prebuilt from the release or built. units: (source,
-    compiler flags) pairs, compiled in parallel and linked into one shared library. what: its name in messages."""
-    lib = cache_dir() / library_name(name, units, roots, what)
+    compiler flags) pairs, compiled in parallel and linked into one shared library (exe: one program, never prebuilt).
+    what: its name in messages. sub: the cache folder, "flash" or "turbo"; FLASH_BUILD_FROM_SOURCE=1 / TURBO_BUILD_FROM_SOURCE=1
+    skip the prebuilt download."""
+    lib = cache_dir(sub) / library_name(name, units, roots, what, exe=exe)
+    from_source = os.environ.get(f"{sub.upper()}_BUILD_FROM_SOURCE") == "1"
     with _LOCK:                                      # one build per process; other processes may build in parallel
-        if lib.exists() or (os.environ.get("FLASH_BUILD_FROM_SOURCE") != "1" and prebuilt(lib, what)):
+        if lib.exists() or (not exe and not from_source and prebuilt(lib, what)):
             return lib
         sysd = SYSTEMS.get(host()[0], SYSTEMS["Linux"])
         cxx = compiler(sysd)
@@ -207,7 +247,7 @@ def library(name: str, units: list, roots: list, what: str) -> Path:
                                f"none for these sources, or it could not be reached), and building it needs a C++17 compiler "
                                f"({' or '.join(sysd['cxx'])}) on the PATH; none was found. {sysd['install']}")
         log.info("building the %s with %s (once)", what, cxx)
-        build(lib, units, what, sysd, cxx)
+        build(lib, units, what, sysd, cxx, exe)
     return lib
 
 
@@ -236,21 +276,57 @@ def check(out: Path, weights: str):
             sys.exit(f"a library was built or downloaded during the check: {sorted(set(os.listdir(cache)) - set(before))}")
 
 
+def check_turbo(out: Path, weights: str):
+    """Turbo's library in `out` from an empty cache, as a user gets it: it is put where the prebuilt lookup finds it (a downloaded
+    prebuilt library lies there too), and one sentence is spoken with no compiler on the PATH and every download refused. Nothing
+    may be built or downloaded (a library, that is: the weights come from `weights`, a folder laid out as the Turbo repo, and
+    FLASH_MODEL_PATH / Hugging Face for the decoder)."""
+    import numpy as np
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        os.environ["TONTAUBE_CACHE_DIR"] = tmp
+        cache = cache_dir("turbo")
+        cache.mkdir(parents=True)
+        for f in out.iterdir():
+            shutil.copy(f, cache / f.name)
+        before = sorted(os.listdir(cache))                          # (voices/ is the per-voice cache, made by the first request)
+        os.environ["PATH"] = ""                                  # no compiler: a build would fail
+        def refuse(*a, **k):
+            raise RuntimeError("the check downloaded something")
+        urllib.request.urlopen = refuse                          # no prebuilt download
+        from turbo.cpu.engine import Engine
+        eng = Engine(weights=weights)
+        x = eng.speak("Dr. Weber's invoice from 5/9/2025 lists 3 items.", seed=0)
+        print(f"Turbo CPU engine: {len(x) / eng.sample_rate:.1f} s of audio, kernels {eng.info['kernel']}, decoder {eng.info['decoder_kernel']}")
+        eng.close()
+        if not (len(x) > 24000 and np.isfinite(x).all() and np.abs(x).max() > 0.01):
+            sys.exit("the Turbo CPU engine's audio is not right")
+        after = sorted(n for n in os.listdir(cache) if n != "voices")
+        if after != before:
+            sys.exit(f"a library was built or downloaded during the check: {sorted(set(after) ^ set(before))}")
+
+
 if __name__ == "__main__":                           # the release's libraries
     import argparse
     ap = argparse.ArgumentParser(description="Build Flash's libraries (the CPU engine and the text front end) into a folder.")
     ap.add_argument("out", help="output folder")
     ap.add_argument("--system", default=host()[0], choices=sorted(SYSTEMS), help="target system (default: this one; another one cross-compiles)")
     ap.add_argument("--machine", default=host()[1], help="target machine (default: this one)")
-    ap.add_argument("--check", metavar="WEIGHTS", help="then check the libraries (this system only): WEIGHTS/web/ holds the CPU weights")
+    ap.add_argument("--turbo", nargs="?", const="turbo_cpu", choices=["turbo_cpu", "turbo_run", "turbo_dev"],
+                    help="build Turbo's CPU engine instead of Flash's libraries: the library turbo_cpu (default), or the command line turbo_run "
+                         "(latents) / turbo_dev (the whole chain)")
+    ap.add_argument("--check", metavar="WEIGHTS", help="then check the libraries (this system only): WEIGHTS/web/ holds Flash's CPU weights; with --turbo "
+                                                      "turbo_cpu: WEIGHTS is the Turbo weights folder (cpu/ of TontaubeV1.1-Turbo), the decoder comes "
+                                                      "from FLASH_MODEL_PATH or Hugging Face")
     a = ap.parse_args()
     sysd = SYSTEMS[a.system]
     cxx = compiler(sysd)
     if cxx is None:
         sys.exit(f"no compiler for {a.system} on the PATH ({', '.join(sysd['cxx'])})")
-    for name, units, roots, what in (engine_units(), text_units()):
-        lib = Path(a.out) / library_name(name, units, roots, what, (a.system, a.machine))
-        build(lib, units, what, sysd, cxx)
+    for (name, units, roots, what), exe in (((turbo_units(a.turbo), a.turbo != "turbo_cpu"),) if a.turbo else ((engine_units(), False), (text_units(), False))):
+        lib = Path(a.out) / library_name(name, units, roots, what, (a.system, a.machine), exe)
+        build(lib, units, what, sysd, cxx, exe)
         print(lib)
-    if a.check:
+    if a.check and a.turbo == "turbo_cpu":
+        check_turbo(Path(a.out), a.check)
+    elif a.check and not a.turbo:
         check(Path(a.out), a.check)

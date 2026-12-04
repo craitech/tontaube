@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.config import (
+from tontaube.config import (
     BOUNDARY_TOKENS_FILENAME,
     SEMANTIC_VOCAB_SIZE,
     TEXT_MARKER,
@@ -15,8 +15,8 @@ from app.config import (
     UTT_END,
     ServerConfig,
 )
-from app.text import sanitize_text_for_tts, strip_special_token_strings
-from app.utils import check_boundary_tokens, check_cb0_window_ids, tokenize_text
+from tontaube.text import sanitize_text_for_tts, strip_special_token_strings
+from tontaube.utils import check_boundary_tokens, check_cb0_window_ids, tokenize_text
 from tests.test_inference import make_engine
 
 SLIDERS = [f"<|s{i}|>" for i in range(4)]
@@ -183,7 +183,7 @@ class TestWiring:
         def fake_tokenize(text, tokenizer):
             seen.append(text)
             return [10] + ([END_ID] if UTT_END in text else []) + ([CONT_ID] if UTT_CONT in text else [])
-        with patch("app.inference.tokenize_text", side_effect=fake_tokenize):
+        with patch("tontaube.inference.tokenize_text", side_effect=fake_tokenize):
             await engine._generate_semantic(
                 ["a]" * 25], sampling={"temperature": 0.9, "top_p": 0.95, "top_k": 10,
                                        "frequency_penalty": 0.0, "seed": None},
@@ -198,7 +198,7 @@ class TestWiring:
         engine.engines = [MagicMock()] * 3
         engine.boundary_token_ids = (END_ID, CONT_ID)
         engine._generate_with_engine = AsyncMock(return_value=[100 + i for i in range(50)] + [2])
-        with patch("app.inference.tokenize_text", return_value=[10, 11]), \
+        with patch("tontaube.inference.tokenize_text", return_value=[10, 11]), \
                 pytest.raises(ValueError, match="boundary token"):
             await engine._generate_semantic(
                 ["a]" * 25], sampling={"temperature": 0.9, "top_p": 0.95, "top_k": 10,
@@ -213,7 +213,7 @@ class TestWiring:
         engine._generate_with_engine = AsyncMock(return_value=[100 + SEMANTIC_VOCAB_SIZE + i for i in range(20)])
         seen = []
         segments = ["seg one.", "seg two."]
-        with patch("app.inference.tokenize_text", side_effect=lambda text, tok: seen.append(text) or [10, 11]):
+        with patch("tontaube.inference.tokenize_text", side_effect=lambda text, tok: seen.append(text) or [10, 11]):
             await engine._generate_acoustic(
                 segments=segments, semantic_codes=list(range(40)), marker_indices=[20], prev_acoustic=[],
                 codebook=1, voice_prompt=(None, None), use_context=False)
@@ -294,7 +294,7 @@ class TestCheckBoundaryTokens:
         def fake_check(path, tokenizer, codebook, slider_tokens=()):
             codebooks.append(codebook)
             return (END_ID, CONT_ID) if codebook == 0 else None
-        with no_models(), patch("app.inference.check_boundary_tokens", side_effect=fake_check):
+        with no_models(), patch("tontaube.inference.check_boundary_tokens", side_effect=fake_check):
             await engine.load()
         assert engine.boundary_token_ids == (END_ID, CONT_ID) and codebooks == [0, 1, 2, 3]
 
@@ -319,10 +319,10 @@ class TestSanitizeStripsSpecialTokens:
 
 
 def _legacy_sanitize(text):
-    """app.text.sanitize_text_for_tts before the boundary tokens, with the character cleaning of app/model/text_vocab.py (which also
+    """tontaube.text.sanitize_text_for_tts before the boundary tokens, with the character cleaning of tontaube/model/text_vocab.py (which also
     maps vertical whitespace to newlines)."""
-    import app.text as T
-    from app.model.text_vocab import clean_text
+    import tontaube.text as T
+    from tontaube.model.text_vocab import clean_text
     text = clean_text(text)
     text = T._WHITESPACE_COLLAPSE_RE.sub(T._collapse_whitespace, text).strip()
     if text and text[-1] not in ".!?;:,":

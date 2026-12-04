@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from app.text import merge_short_pieces, sanitize_text_for_tts, split_long_text
+from tontaube.text import merge_short_pieces, sanitize_text_for_tts, split_long_text
 
 # client lists, as serving sees them after sanitize_text_for_tts (which ends each in punctuation)
 CITATION = [sanitize_text_for_tts(s) for s in
@@ -71,13 +71,13 @@ def test_digit_weight_counts_toward_the_limit():
 
 
 # ---------------------------------------------------------------------------
-# Serving path: app.main._split_with_controls (needs fastapi)
+# Serving path: tontaube.main._split_with_controls (needs fastapi)
 # ---------------------------------------------------------------------------
 
 @pytest.fixture
 def main(monkeypatch):
     pytest.importorskip("fastapi")
-    import app.main as main
+    import tontaube.main as main
     monkeypatch.setattr(main, "MERGE_SHORT_PIECES", True)
     monkeypatch.setattr(main, "MERGE_SHORT_CLIENT_SEGMENTS", False)
     return main
@@ -158,7 +158,7 @@ def test_per_piece_merge_limits():
 
 @pytest.mark.parametrize("text", [LONG_TEXT, SHERLOCK * 4, "word " * 400, ("clause, " * 120) + "end."])
 def test_rate0_pieces_fit_the_token_cap(main, text):
-    from app.config import MAX_SEMANTIC_TOKENS_PER_CHUNK
+    from tontaube.config import MAX_SEMANTIC_TOKENS_PER_CHUNK
     pieces, _ = main._split_with_controls(text, None, chunk_scales=[0.70])
     pieces = [pieces] if isinstance(pieces, str) else pieces
     assert max(len(p) for p in pieces) <= 280
@@ -194,9 +194,9 @@ def test_unit_scales_are_parity(main, text, controls):
 
 def test_chunk_scales_from_request(main):
     from types import SimpleNamespace
-    from app.config import ServerConfig
-    from app.controls import ControlCatalog, ControlSpec
-    from app.inference import TTSEngine
+    from tontaube.config import ServerConfig
+    from tontaube.controls import ControlCatalog, ControlSpec
+    from tontaube.inference import TTSEngine
     config = ServerConfig()
     config.cb0_rate_aware_chunk_chars = True
     config.cb0_rate_cps_factors_json = None

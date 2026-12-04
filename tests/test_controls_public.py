@@ -1,4 +1,4 @@
-"""Public view of the style sliders (app/controls.py PUBLIC_OVERRIDES).
+"""Public view of the style sliders (tontaube/controls.py PUBLIC_OVERRIDES).
 
 The shipped TontaubeV1.1 bundle registers seven sliders. This release offers five: hesitation and varied_pacing
 are not offered and legato has 3 steps, so the API lists five sliders and refuses the rest, while the registered
@@ -11,10 +11,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.config import UTT_CONT, UTT_END, ServerConfig
-from app.controls import PUBLIC_OVERRIDES, ControlCatalog
-from app.inference import TTSEngine
-from app.utils import check_boundary_tokens
+from tontaube.config import UTT_CONT, UTT_END, ServerConfig
+from tontaube.controls import PUBLIC_OVERRIDES, ControlCatalog
+from tontaube.inference import TTSEngine
+from tontaube.utils import check_boundary_tokens
 from tests.test_boundary_tokens import write_bundle
 
 # Same shape as the cb0/controls.json of TontaubeV1.1.
@@ -147,7 +147,7 @@ def test_legato_steps_0_to_2_render_their_tokens(engine):
     for step in (0, 1, 2):
         assert f"<|ctrl_legato_{step:02d}|><|im_end|>" in _tags(engine, controls={"legato": step})[0]
         assert _tags(engine, controls=f"<|ctrl_legato_{step:02d}|>")[0].count(f"<|ctrl_legato_{step:02d}|>") == 1
-    # Spec (training) order is kept: legato after the pitch sliders.
+    # Spec order is kept: legato after the pitch sliders.
     assert _tags(engine, controls={"legato": 1, "rate": 3})[0] == (
         "<|im_start|>english : audiobook<|ctrl_rate_03|><|ctrl_legato_01|><|im_end|>\n")
     request_tag, segment_tags = _tags(
@@ -157,7 +157,7 @@ def test_legato_steps_0_to_2_render_their_tokens(engine):
 
 
 def test_request_surface_reports_a_hidden_slider_as_an_option_error(engine):
-    from app.main import TTSRequestOptionError, _require_controls
+    from tontaube.main import TTSRequestOptionError, _require_controls
 
     def req(controls):
         return SimpleNamespace(language="english", tag="audiobook", use_system_tag=True, controls=controls)

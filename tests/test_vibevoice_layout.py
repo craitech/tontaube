@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import torch
 
-from app.config import ServerConfig
-from app.inference import TTSEngine
-from app.vibevoice_utils import VVDecodeEngine, _warmup_vibevoice, vv_decode_streaming
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
+from tontaube.vibevoice_utils import VVDecodeEngine, _warmup_vibevoice, vv_decode_streaming
 
 
 def upstream_decode():
@@ -100,8 +100,8 @@ async def test_only_silent_short_audio_triggers_output_retry(n_tokens, vv_enable
     engine._generate_acoustic = AsyncMock(return_value=[2] * n_tokens)
     engine._append_trailing_silence = MagicMock()
     audio = torch.full((1, 1, 2400), level)
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=audio) as decode:
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=audio) as decode:
         result, codes = await engine.generate("Test text.", temperature=0.6,
                                                vibevoice_postprocess=vv_enabled)
     assert result is audio

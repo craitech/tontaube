@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from app.audio_pauses import clip_long_pauses
+from tontaube.audio_pauses import clip_long_pauses
 
 
 RATE = 24000

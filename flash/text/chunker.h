@@ -1,4 +1,4 @@
-// Text -> chunks the way Tontaube splits text (app/text.py: sanitize_text_for_tts' whitespace rules, split_long_text
+// Text -> chunks the way Tontaube splits text (tontaube/text.py: sanitize_text_for_tts' whitespace rules, split_long_text
 // with the sentence-first cuts and the short-final-sentence rule, then merge_short_pieces): chunks of at most 350
 // characters, pieces under 50 joined to a neighbour (up to 400). Text as code points; character classes cover Latin,
 // Greek and Cyrillic (Python's Unicode rules elsewhere differ).

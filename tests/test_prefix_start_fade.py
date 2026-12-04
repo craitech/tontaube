@@ -4,7 +4,7 @@ A response to a request with a prefix (non-empty prefix_text) fades in over its 
 10 ms) with a raised cosine: /predict on the final audio (after trim / pause cap / MossFormer2, at the output sample
 rate), /stream and /ws/stream on the first emitted samples (TTSEngine.generate_streaming), carried across chunks
 when the first chunk is shorter than the fade. Requests without a prefix, and every request with the flag off, are
-unchanged (bit-identical). The client's half (fade the kept audio's last 10 ms out) is app/splice.py.
+unchanged (bit-identical). The client's half (fade the kept audio's last 10 ms out) is tontaube/splice.py.
 """
 import math
 from unittest.mock import AsyncMock, MagicMock
@@ -13,13 +13,13 @@ import numpy as np
 import pytest
 import torch
 
-import app.dualcodec_utils as du
-import app.main as app_main
-import app.mossformer2_postprocessor as mossformer_module
-from app import splice
-from app.config import DUALCODEC_SAMPLE_RATE, ServerConfig
-from app.inference import TTSEngine
-from app.main import TTSRequest
+import tontaube.dualcodec_utils as du
+import tontaube.main as app_main
+import tontaube.mossformer2_postprocessor as mossformer_module
+from tontaube import splice
+from tontaube.config import DUALCODEC_SAMPLE_RATE, ServerConfig
+from tontaube.inference import TTSEngine
+from tontaube.main import TTSRequest
 
 SR = DUALCODEC_SAMPLE_RATE
 N24 = 240  # 10 ms at 24 kHz
@@ -110,7 +110,7 @@ def test_config_flag(monkeypatch):
     assert ServerConfig().prefix_start_fade is True
 
 
-# --- /predict (app.main._synthesize, engine.generate mocked) -----------------------------------------------------
+# --- /predict (tontaube.main._synthesize, engine.generate mocked) -----------------------------------------------------
 class IdentityMossFormer:
     """MossFormer2 stand-in: returns its input unchanged (main then reports 48 kHz, as with the real enhancer)."""
 
@@ -303,7 +303,7 @@ async def test_stream_with_prefix_flag_off_is_the_old_output(sizes):
     assert all(o is x for o, x in zip(out, chunks_in)) and len(out) == len(chunks_in)
 
 
-# --- client side (app/splice.py) ----------------------------------------------------------------------------------
+# --- client side (tontaube/splice.py) ----------------------------------------------------------------------------------
 def test_cut_sample():
     assert splice.cut_sample(76) == 76 * 1920 == 145920
     assert splice.cut_sample(76, 48000) == 76 * 3840

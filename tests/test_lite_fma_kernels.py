@@ -23,7 +23,7 @@ UNIT_ROUNDOFF = {torch.bfloat16: 2.0 ** -8, torch.float16: 2.0 ** -11, torch.flo
 
 @pytest.fixture(autouse=True)
 def _gpu_supported_by_this_torch():
-    from app.torch_variant import build_supports
+    from tontaube.torch_variant import build_supports
 
     if not build_supports(torch.cuda.get_device_capability(), torch.cuda.get_arch_list()):
         pytest.skip("the installed PyTorch build has no kernels for this GPU")
@@ -32,7 +32,7 @@ def _gpu_supported_by_this_torch():
 @pytest.fixture
 def kernels_setting(monkeypatch):
     """kernels_setting("on" | "off" | "auto") sets LITE_FMA_KERNELS for kernels launched afterwards."""
-    from app.lite.gpu import arch
+    from tontaube.lite.gpu import arch
 
     def use(value: str):
         monkeypatch.setenv(arch.FMA_KERNELS_ENV, value)
@@ -47,8 +47,8 @@ def _capability() -> tuple[int, int]:
 
 
 def _stock_qgemv(x, codes, scales, mins, bits, group, n, bias=None):
-    from app.lite.gpu.kernels import _launch_qgemv
-    from app.lite.gpu.tuning import heuristic
+    from tontaube.lite.gpu.kernels import _launch_qgemv
+    from tontaube.lite.gpu.tuning import heuristic
 
     block_n, split_k, warps = heuristic(n, x.shape[1], group)
     out = torch.empty((x.shape[0], n), device=x.device, dtype=x.dtype)
@@ -67,8 +67,8 @@ def _check_close(y, ref, dtype, rtol_factor=1.0):
 
 @pytest.mark.parametrize("name, bits, group, n, k", LINEARS, ids=[s[0] for s in LINEARS])
 def test_fma_gemv_matches_fp32_reference_and_stock_kernel(name, bits, group, n, k):
-    from app.lite.gpu import kernels_fma
-    from app.lite.quant import dequantize_ref, quantize_rtn
+    from tontaube.lite.gpu import kernels_fma
+    from tontaube.lite.quant import dequantize_ref, quantize_rtn
 
     g = torch.Generator(device="cuda").manual_seed(n + k)
     codes, scales, mins = quantize_rtn(torch.randn(n, k, device="cuda", generator=g) * 0.05, bits, group)
@@ -89,8 +89,8 @@ def test_fma_gemv_matches_fp32_reference_and_stock_kernel(name, bits, group, n, 
 
 
 def test_fma_gemv_handles_every_launch_config():
-    from app.lite.gpu import kernels_fma
-    from app.lite.quant import dequantize_ref, quantize_rtn
+    from tontaube.lite.gpu import kernels_fma
+    from tontaube.lite.quant import dequantize_ref, quantize_rtn
 
     n, k = 200, 1536
     for bits, group in ((4, 64), (8, 128), (8, 64)):
@@ -145,8 +145,8 @@ HEADS = [(16, 8, 128, 64), (4, 2, 64, 64), (8, 8, 64, 64), (16, 4, 128, 64), (12
 
 @pytest.mark.parametrize("n_heads, n_kv, head_dim, block_size", HEADS, ids=[str(h) for h in HEADS])
 def test_fma_attention_matches_fp32_reference_and_stock_kernel(kernels_setting, n_heads, n_kv, head_dim, block_size):
-    from app.lite.gpu.kernels import DecodeAttention
-    from app.lite.gpu.kernels_fma import decode_attention
+    from tontaube.lite.gpu.kernels import DecodeAttention
+    from tontaube.lite.gpu.kernels_fma import decode_attention
 
     g = torch.Generator(device="cuda").manual_seed(n_heads * head_dim + block_size)
     gc = torch.Generator().manual_seed(n_kv)
@@ -170,8 +170,8 @@ def test_fma_attention_matches_fp32_reference_and_stock_kernel(kernels_setting, 
 
 
 def test_fma_attention_handles_every_launch_config(kernels_setting):
-    from app.lite.gpu.kernels import DecodeAttention
-    from app.lite.gpu.kernels_fma import decode_attention
+    from tontaube.lite.gpu.kernels import DecodeAttention
+    from tontaube.lite.gpu.kernels_fma import decode_attention
 
     gc = torch.Generator().manual_seed(1)
     att = DecodeAttention(3, 16, 8, 128, 1024, 64, "cuda")
@@ -188,8 +188,8 @@ def test_fma_attention_handles_every_launch_config(kernels_setting):
 
 
 def _decode_logits(m, prompts, tokens):
-    """Prefill each prompt into its own blocks, then teacher-force `tokens` as batched decode steps (CUDA graphs)."""
-    from app.lite.gpu.model import BLOCK_SIZE
+    """Prefill each prompt into its own blocks, then feed the given `tokens` as batched decode steps (CUDA graphs)."""
+    from tontaube.lite.gpu.model import BLOCK_SIZE
 
     per_seq = m.blocks_per_seq
     tables = torch.tensor([list(range(i * per_seq, (i + 1) * per_seq)) for i in range(len(prompts))],
@@ -235,8 +235,8 @@ def test_model_decode_with_fma_kernels_matches_prefill_like_stock(tiny_dir, kern
 def test_auto_runs_fma_kernels_on_this_pre_volta_gpu(kernels_setting):
     if _capability() >= (7, 0):
         pytest.skip("tensor-core GPU: auto keeps the stock kernels")
-    from app.lite.gpu import arch, kernels, kernels_fma
-    from app.lite.quant import quantize_rtn
+    from tontaube.lite.gpu import arch, kernels, kernels_fma
+    from tontaube.lite.quant import quantize_rtn
 
     kernels_setting("auto")
     assert arch.use_fma_kernels(torch.device("cuda", torch.cuda.current_device()))
@@ -249,9 +249,9 @@ def test_auto_runs_fma_kernels_on_this_pre_volta_gpu(kernels_setting):
 def test_auto_keeps_stock_kernels_bit_exact_on_tensor_core_gpus(kernels_setting):
     if _capability() < (7, 0):
         pytest.skip("pre-Volta GPU: auto runs the FMA kernels")
-    from app.lite.gpu import arch, kernels
-    from app.lite.gpu.kernels import DecodeAttention
-    from app.lite.quant import quantize_rtn
+    from tontaube.lite.gpu import arch, kernels
+    from tontaube.lite.gpu.kernels import DecodeAttention
+    from tontaube.lite.quant import quantize_rtn
 
     gc = torch.Generator().manual_seed(2)
     codes, scales, mins = quantize_rtn(torch.randn(4096, 2048, device="cuda") * 0.05, 4, 64)

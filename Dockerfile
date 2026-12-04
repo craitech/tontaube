@@ -22,9 +22,10 @@ RUN python3 -m pip install --no-cache-dir --no-deps --require-hashes \
         -r /srv/requirements-pip.lock
 
 COPY README.md LICENSE NOTICE THIRD_PARTY_NOTICES /srv/
-COPY app /srv/app
+COPY tontaube /srv/tontaube
 COPY VibeVoice /srv/VibeVoice
 COPY flash /srv/flash
+COPY turbo /srv/turbo
 COPY voices /srv/voices
 RUN pip install --no-cache-dir --no-deps --no-build-isolation /srv
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

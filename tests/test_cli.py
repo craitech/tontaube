@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import cli
+from tontaube import cli
 
 
 def test_no_command_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
@@ -17,7 +17,7 @@ def test_serve_routes_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[str | None, int | None]] = []
     monkeypatch.setitem(
         __import__("sys").modules,
-        "app.main",
+        "tontaube.main",
         SimpleNamespace(main=lambda **kwargs: calls.append((kwargs["host"], kwargs["port"]))),
     )
 
@@ -28,7 +28,7 @@ def test_serve_routes_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_serve_rate_sets_the_flash_sample_rate(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FLASH_SAMPLE_RATE", "48000")
-    monkeypatch.setitem(__import__("sys").modules, "app.main", SimpleNamespace(main=lambda **kwargs: None))
+    monkeypatch.setitem(__import__("sys").modules, "tontaube.main", SimpleNamespace(main=lambda **kwargs: None))
 
     cli.main(["serve", "--rate", "24000"])
 
@@ -39,7 +39,7 @@ def test_ui_routes_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[str, int]] = []
     monkeypatch.setitem(
         __import__("sys").modules,
-        "app.ui_server",
+        "tontaube.ui_server",
         SimpleNamespace(serve=lambda host, port: calls.append((host, port))),
     )
 
@@ -49,7 +49,7 @@ def test_ui_routes_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_verbalize_routes_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app import torch_variant, verbalizer_server
+    from tontaube import torch_variant, verbalizer_server
 
     calls = []
     monkeypatch.setattr(torch_variant, "check_torch_variant", lambda argv: None)
@@ -66,7 +66,7 @@ def test_preflight_routes_command(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[bool] = []
     monkeypatch.setitem(
         __import__("sys").modules,
-        "app.preflight",
+        "tontaube.preflight",
         SimpleNamespace(main=lambda: calls.append(True)),
     )
 
@@ -80,7 +80,7 @@ def test_lite_is_the_default_backend():
     import subprocess
     import sys
 
-    code = "import app.config as c, app.model_sources as m; print(c.TTS_BACKEND, m.DEFAULT_MODEL_REPO_ID)"
+    code = "import tontaube.config as c, tontaube.model_sources as m; print(c.TTS_BACKEND, m.DEFAULT_MODEL_REPO_ID)"
     env = {k: v for k, v in os.environ.items() if k != "TTS_BACKEND"}
     run = lambda env: subprocess.run([sys.executable, "-c", code], env=env, capture_output=True,  # noqa: E731
                                      text=True, check=True).stdout.split()

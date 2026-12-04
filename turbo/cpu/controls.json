@@ -1,0 +1,90 @@
+{
+ "comment": "The style sliders of TontaubeV1.1-int4 (cb0/controls.json, revision 2cff8331a357) with the id of every control token <|ctrl_NAME_NN|> (cb0/tokenizer.json), for the CPU engine, which has no tokenizer: it puts these ids into the request's header (turbo.cpu.engine.Engine.header_ids). cpu/cb0.bin carries the embedding rows of all of them (export.json: control_token_ids).",
+ "specs": [
+  {
+   "name": "rate",
+   "n_bins": 5,
+   "description": "speaking rate",
+   "low_description": "much slower",
+   "high_description": "much faster"
+  },
+  {
+   "name": "pause",
+   "n_bins": 5,
+   "description": "pauses",
+   "low_description": "fewer shorter pauses",
+   "high_description": "more longer pauses"
+  },
+  {
+   "name": "pitch_range",
+   "n_bins": 6,
+   "description": "intonation",
+   "low_description": "flat monotone",
+   "high_description": "very expressive"
+  },
+  {
+   "name": "pitch_level",
+   "n_bins": 5,
+   "description": "voice pitch",
+   "low_description": "low deep voice",
+   "high_description": "high voice"
+  },
+  {
+   "name": "hesitation",
+   "n_bins": 3,
+   "description": "hesitation",
+   "low_description": "fluent",
+   "high_description": "hesitant"
+  },
+  {
+   "name": "legato",
+   "n_bins": 5,
+   "description": "legato versus staccato articulation",
+   "low_description": "crisp staccato",
+   "high_description": "smooth legato"
+  },
+  {
+   "name": "varied_pacing",
+   "n_bins": 5,
+   "description": "variation of speaking pace",
+   "low_description": "steady even pace",
+   "high_description": "lively varied pace"
+  }
+ ],
+ "token_ids": {
+  "<|ctrl_rate_00|>": 180345,
+  "<|ctrl_rate_01|>": 180346,
+  "<|ctrl_rate_02|>": 180347,
+  "<|ctrl_rate_03|>": 180348,
+  "<|ctrl_rate_04|>": 180349,
+  "<|ctrl_pause_00|>": 180350,
+  "<|ctrl_pause_01|>": 180351,
+  "<|ctrl_pause_02|>": 180352,
+  "<|ctrl_pause_03|>": 180353,
+  "<|ctrl_pause_04|>": 180354,
+  "<|ctrl_pitch_range_00|>": 180355,
+  "<|ctrl_pitch_range_01|>": 180356,
+  "<|ctrl_pitch_range_02|>": 180357,
+  "<|ctrl_pitch_range_03|>": 180358,
+  "<|ctrl_pitch_range_04|>": 180359,
+  "<|ctrl_pitch_range_05|>": 180360,
+  "<|ctrl_pitch_level_00|>": 180361,
+  "<|ctrl_pitch_level_01|>": 180362,
+  "<|ctrl_pitch_level_02|>": 180363,
+  "<|ctrl_pitch_level_03|>": 180364,
+  "<|ctrl_pitch_level_04|>": 180365,
+  "<|ctrl_hesitation_00|>": 180366,
+  "<|ctrl_hesitation_01|>": 180367,
+  "<|ctrl_hesitation_02|>": 180368,
+  "<|ctrl_legato_00|>": 180369,
+  "<|ctrl_legato_01|>": 180370,
+  "<|ctrl_legato_02|>": 180371,
+  "<|ctrl_legato_03|>": 180372,
+  "<|ctrl_legato_04|>": 180373,
+  "<|ctrl_varied_pacing_00|>": 180374,
+  "<|ctrl_varied_pacing_01|>": 180375,
+  "<|ctrl_varied_pacing_02|>": 180376,
+  "<|ctrl_varied_pacing_03|>": 180377,
+  "<|ctrl_varied_pacing_04|>": 180378
+ }
+}

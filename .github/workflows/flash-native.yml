@@ -1,9 +1,12 @@
-# TontaubeV1.1 Flash's native libraries (CPU engine, text front end) for a release, built with the flags of
-# flash/common/build.py: Linux x86-64 and aarch64 (manylinux_2_28: glibc 2.28 or newer, C++ runtime linked in),
+# The native libraries of a release, built with the flags of flash/common/build.py: TontaubeV1.1 Flash's (CPU engine,
+# text front end) and TontaubeV1.1 Turbo's CPU engine (libturbo_cpu, Linux x86-64 only for now: job "turbo").
+# Flash: Linux x86-64 and aarch64 (manylinux_2_28: glibc 2.28 or newer, C++ runtime linked in),
 # Windows x86-64 (LLVM MinGW, runtime linked in) and macOS on Apple silicon (Xcode clang, macOS 11 or newer). Each is
 # checked (kernel tests, text front end, one sentence spoken from an empty cache) and attached to the GitHub release
 # of the tag with SHA256SUMS and build provenance; flash/common/build.py downloads them for checkouts of that version.
-name: Flash native libraries
+# The Turbo library is checked like a user gets it (no compiler on the PATH, no download of a library, one sentence spoken
+# with the cpu/ files of the Hugging Face repo at the revision turbo/cpu/weights.py names) and its glibc / C++ runtime needs.
+name: Native libraries
 
 on:
   push:
@@ -11,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "existing tag to build and attach the libraries to, e.g. v1.2.0"
+        description: "existing tag to build and attach the libraries to, e.g. v1.4.0"
         required: true
 
 permissions:
@@ -27,8 +30,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { arch: x86_64, runner: ubuntu-24.04, kernel_test: "g++ -O2 -std=c++17 -I app/native -I flash/engine tests/native/kern_float_test.cpp -o kt" }
-          - { arch: aarch64, runner: ubuntu-24.04-arm, kernel_test: "g++ -O2 -std=c++17 -fopenmp -I app/native tests/native/lin_q_neon_test.cpp -o kt" }
+          - { arch: x86_64, runner: ubuntu-24.04, kernel_test: "g++ -O2 -std=c++17 -I tontaube/native -I flash/engine tests/native/kern_float_test.cpp -o kt" }
+          - { arch: aarch64, runner: ubuntu-24.04-arm, kernel_test: "g++ -O2 -std=c++17 -fopenmp -I tontaube/native tests/native/lin_q_neon_test.cpp -o kt" }
     runs-on: ${{ matrix.runner }}
     container: quay.io/pypa/manylinux_2_28_${{ matrix.arch }}
     env:
@@ -64,6 +67,60 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  turbo:
+    # libturbo_cpu: Linux x86-64 (AVX2 + FMA + F16C at run time, no -march), the same container as the Flash library.
+    runs-on: ubuntu-24.04
+    container: quay.io/pypa/manylinux_2_28_x86_64
+    env:
+      PY: /opt/python/cp312-cp312/bin/python
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}          # only needed while the weights repositories are private
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Kernel tests
+        run: g++ -O2 -std=c++17 -I tontaube/native -I flash/engine tests/native/kern_float_test.cpp -o kt && ./kt
+      - name: Weights for the check (the cpu/ folder of the Turbo repo; the decoder is fetched by the check)
+        run: |
+          "$PY" -m pip install --quiet numpy huggingface-hub
+          "$PY" - <<'EOF'
+          from huggingface_hub import snapshot_download
+          from turbo.cpu.weights import REPO, REVISION
+          snapshot_download(REPO, revision=REVISION, allow_patterns=["cpu/cb0.bin", "cpu/adapter/*", "cpu/export.json", "cpu/voices/*"],
+                            local_dir="turbo-weights")
+          EOF
+      - name: Build and check
+        run: $PY -m flash.common.build dist --turbo --check turbo-weights
+      - name: glibc 2.28 at most, no C++ runtime needed
+        run: |
+          for f in dist/*.so; do
+            need=$(objdump -T "$f" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+            echo "$f: $need"
+            [ "$(printf '%s\nGLIBC_2.28\n' "$need" | sort -V | tail -1)" = GLIBC_2.28 ] || { echo "needs more than glibc 2.28"; exit 1; }
+            if objdump -p "$f" | grep -E 'NEEDED.*(libstdc\+\+|libgcc_s)'; then echo "needs the C++ runtime"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turbo-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  turbo-haswell:
+    # The kernels of the engines on a CPU with AVX2 but no AVX-512 (qemu's Haswell): the run-time dispatch must pick the AVX2 path.
+    # Informational: a failure here does not stop the release.
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
+      - name: Kernel tests under qemu-x86_64 -cpu Haswell
+        run: |
+          g++ -O2 -std=c++17 -static -I tontaube/native -I flash/engine tests/native/kern_float_test.cpp -o kt
+          qemu-x86_64 -cpu Haswell ./kt
+
   windows:
     runs-on: windows-2022
     defaults:
@@ -83,7 +140,7 @@ jobs:
           7z x llvm-mingw.zip -o"$RUNNER_TEMP" -bso0 -bsp0
           cygpath -w "$RUNNER_TEMP/llvm-mingw-$LLVM_MINGW-ucrt-x86_64/bin" >> "$GITHUB_PATH"
       - name: Kernel tests
-        run: clang++ -O2 -std=c++17 -D_USE_MATH_DEFINES -static -I app/native -I flash/engine tests/native/kern_float_test.cpp -o kt.exe && ./kt.exe
+        run: clang++ -O2 -std=c++17 -D_USE_MATH_DEFINES -static -I tontaube/native -I flash/engine tests/native/kern_float_test.cpp -o kt.exe && ./kt.exe
       - name: Weights for the check (CPU files only)
         run: |
           python -m pip install --quiet numpy huggingface-hub
@@ -123,7 +180,7 @@ jobs:
         run: |
           brew install libomp
           omp=$(brew --prefix libomp)
-          clang++ -O2 -std=c++17 -Xpreprocessor -fopenmp -I"$omp/include" -L"$omp/lib" -lomp -I app/native tests/native/lin_q_neon_test.cpp -o kt && ./kt
+          clang++ -O2 -std=c++17 -Xpreprocessor -fopenmp -I"$omp/include" -L"$omp/lib" -lomp -I tontaube/native tests/native/lin_q_neon_test.cpp -o kt && ./kt
       - name: Weights for the check (CPU files only)
         run: |
           python -m pip install --quiet numpy huggingface-hub
@@ -149,7 +206,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [linux, windows, macos]
+    needs: [linux, turbo, windows, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -165,7 +222,7 @@ jobs:
           [ "v$v" = "$TAG" ] || { echo "pyproject.toml has version $v, the tag is $TAG"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
-          pattern: flash-*
+          pattern: "*-*-*"          # flash-linux-x86_64, ..., turbo-linux-x86_64
           path: dist
           merge-multiple: true
       - name: SHA256SUMS
@@ -177,5 +234,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes "TontaubeV1.1 Flash: prebuilt native libraries (see SHA256SUMS)."
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes "Prebuilt native libraries of TontaubeV1.1 Flash and TontaubeV1.1 Turbo (CPU), see SHA256SUMS."
           gh release upload "$TAG" dist/* --clobber

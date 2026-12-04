@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from app.model_sources import RuntimeModelPaths
-from app.preflight import required_model_files, validate_codebook_stack
+from tontaube.model_sources import RuntimeModelPaths
+from tontaube.preflight import required_model_files, validate_codebook_stack
 
 
 def test_vibevoice_assets_are_optional():

@@ -2,7 +2,7 @@
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 
-from app.verbalizer import _TAG_RE
+from tontaube.verbalizer import _TAG_RE
 
 
 # ── _TAG_RE splitting tests ──────────────────────────────────────────────────
@@ -27,8 +27,8 @@ class TestTagRegex:
 @pytest.fixture
 def mock_verbalizer():
     """Create a Verbalizer with mocked engine, only testing verbalize() logic."""
-    with patch("app.verbalizer.AutoTokenizer"):
-        from app.verbalizer import Verbalizer
+    with patch("tontaube.verbalizer.AutoTokenizer"):
+        from tontaube.verbalizer import Verbalizer
         v = MagicMock(spec=Verbalizer)
         v.verbalize = Verbalizer.verbalize.__get__(v, Verbalizer)
         v._verbalize_plain = AsyncMock(side_effect=lambda text: f"VERB({text})")
@@ -71,7 +71,7 @@ async def test_verbalize_whitespace_between_tags_not_verbalized(mock_verbalizer)
 def test_lite_verbalizer_without_a_gpu_fails_with_a_clear_error(monkeypatch):
     import torch
 
-    from app.engines import build_verbalizer_engine
+    from tontaube.engines import build_verbalizer_engine
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     with pytest.raises(RuntimeError, match="ENABLE_VERBALIZATION"):

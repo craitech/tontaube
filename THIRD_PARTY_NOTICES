@@ -24,10 +24,10 @@ licensed by the repository's Apache License 2.0.
 
 - Source: <https://github.com/modelscope/ClearerVoice-Studio>
 - Upstream revision: `6b3774dc79c46ae8bed2a4fa5f706f0ac8c75c61`
-- Vendored paths: `app/third_party/clearvoice_mossformer2_sr/`
+- Vendored paths: `tontaube/third_party/clearvoice_mossformer2_sr/`
 - Copyright (c) 2024 Alibaba Inc.
 - License: Apache-2.0
-- Complete license text: `app/third_party/clearvoice_mossformer2_sr/LICENSE`
+- Complete license text: `tontaube/third_party/clearvoice_mossformer2_sr/LICENSE`
 
 Only the inference architecture components required by MossFormer2_SR_48K are
 vendored. Its separately downloaded Apache-2.0 model weights are resolved from
@@ -35,13 +35,67 @@ vendored. Its separately downloaded Apache-2.0 model weights are resolved from
 `39eb1f25ea84f5e0315ade9ac0070fff216fc690` and remain subject to their own
 license material.
 
+## Model architectures implemented in this repository
+
+### VibeVoice acoustic decoder (C++ reimplementation)
+
+- Source of the architecture and weights: <https://github.com/microsoft/VibeVoice>
+- Implemented in: `flash/engine/vv_dec.h` (used by TontaubeV1.1 Flash and by TontaubeV1.1 Turbo on the CPU)
+- Copyright (c) 2025 Microsoft
+- License: MIT (complete text: `VibeVoice/LICENSE`)
+
+The decoder weights that the CPU engines load (`web/vv.bin` of TontaubeAI/TontaubeV1.1-Flash) are derived from
+VibeVoice and are not part of this source repository.
+
+### AP-BWE bandwidth extension (optional 48 kHz output)
+
+- Source of the architecture: <https://github.com/yxlu-0102/AP-BWE>
+- Implemented in: `flash/engine/bwe.h` (CPU), `flash/gpu/bwe.py` (GPU), selected for TontaubeV1.1 Turbo by
+  `tontaube/upsample.py` (`STREAM_MODEL_UPSAMPLER`)
+- Copyright (c) 2023 Ye-Xin Lu
+- License: MIT
+
+```
+MIT License
+
+Copyright (c) 2023 Ye-Xin Lu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The 48 kHz weights (`web/bwe.bin` of TontaubeAI/TontaubeV1.1-Flash) are derived from AP-BWE and are not part of this
+source repository.
+
+### TontaubeV1.1 Turbo CPU engine
+
+`turbo/engine/` runs the CB0 model of TontaubeV1.1 (derived from Qwen3-1.7B, Apache-2.0) and the Turbo adapter
+from the weight files of the TontaubeV1.1-Turbo repository,
+which carries its own notices; the DualCodec codebook tables (MIT, Jiaqi Li) are stored in those files. No Qwen3 or
+DualCodec source code is included here.
+
 ## Direct runtime components
 
 The following components are installed as separate packages rather than
 vendored source. Their distributions contain their complete license and notice
 files.
 
-| Component | Constraint in `requirements.txt` | License | Source |
+| Component | Version (`vllm` extra in `pyproject.toml`) | License | Source |
 |---|---:|---|---|
 | vLLM | 0.16.0 | Apache-2.0 | <https://github.com/vllm-project/vllm> |
 | PyTorch | 2.9.1 | BSD-3-Clause; bundled notices also apply | <https://github.com/pytorch/pytorch> |

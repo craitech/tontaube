@@ -6,8 +6,8 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
-from app.lite.quant import QLinear, QuantSpec
-from app.lite.weights import load_bundle, save_linears, weights_fingerprint
+from tontaube.lite.quant import QLinear, QuantSpec
+from tontaube.lite.weights import load_bundle, save_linears, weights_fingerprint
 
 
 def _checkpoint(path, scale=1.0, rows=64):
@@ -95,10 +95,10 @@ def _tiny_models(root):
 def test_standalone_release_loads_like_full_models_plus_bundle(tmp_path, monkeypatch):
     import json
 
-    from app.lite.config import ModelConfig
-    from app.lite.plans import parse_plan
-    from app.lite.quantize import standalone
-    from app.lite.weights import LazyWeights, load_codebook_weights
+    from tontaube.lite.config import ModelConfig
+    from tontaube.lite.plans import parse_plan
+    from tontaube.lite.quantize import standalone
+    from tontaube.lite.weights import LazyWeights, load_codebook_weights
 
     plan, rows = parse_plan("int8g128,embed=int8"), [5, 17, 42, 196, 197, 198, 199]
     _tiny_models(tmp_path / "full")
@@ -153,7 +153,7 @@ def test_standalone_release_loads_like_full_models_plus_bundle(tmp_path, monkeyp
 
 
 def test_lite_quant_auto_finds_the_bundle(tmp_path):
-    from app.lite import resolve_lite_quant
+    from tontaube.lite import resolve_lite_quant
 
     models = [str(tmp_path / f"cb{cb}") for cb in range(4)]
     assert resolve_lite_quant("auto", models) == "bf16"

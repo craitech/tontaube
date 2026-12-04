@@ -10,17 +10,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import torch
 
-import app.dualcodec_utils as du
-from app.config import ServerConfig
-from app.inference import TTSEngine
+import tontaube.dualcodec_utils as du
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
 from tests.test_decode_end_fix import HZ, SPT, fake_dc_decode, fake_vv_decode, fake_vv_encode
 
 
 @pytest.fixture
 def fakes():
-    with patch("app.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
-            patch("app.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
-            patch("app.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode):
+    with patch("tontaube.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
+            patch("tontaube.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
+            patch("tontaube.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode):
         yield
 
 
@@ -65,7 +65,7 @@ def test_the_prefix_changes_the_continuation_start(fakes):
     ps, pa = codes(40, 1)
     cs, ca = codes(63, 2)
     kw = dict(hz=HZ, context_seconds=6.0, end_fix=True, end_fade_ms=15.0)
-    with patch("app.dualcodec_utils.vv_decode_streaming", side_effect=stateful_vv_decode):
+    with patch("tontaube.dualcodec_utils.vv_decode_streaming", side_effect=stateful_vv_decode):
         cold = du.decode_chunked_with_context(None, object(), cs, ca, **kw)
         joint = du.decode_with_prefix_context(None, object(), ps, pa, cs, ca, **kw)
     assert joint.shape == cold.shape
@@ -131,9 +131,9 @@ def rows(prefix_len, short=None):
 
 async def run_generate(engine, n_new, **kw):
     audio = torch.full((1, 1, n_new * SPT), 0.1)
-    with patch("app.inference.free_memory"), \
-            patch("app.inference.decode_chunked_with_context", return_value=audio) as cold, \
-            patch("app.inference.decode_with_prefix_context", return_value=audio.clone()) as joint:
+    with patch("tontaube.inference.free_memory"), \
+            patch("tontaube.inference.decode_chunked_with_context", return_value=audio) as cold, \
+            patch("tontaube.inference.decode_with_prefix_context", return_value=audio.clone()) as joint:
         _, tokens = await engine.generate("After.", temperature=0.6, **kw)
     return cold, joint, tokens
 

@@ -4,9 +4,9 @@ from unittest.mock import patch
 
 import pytest
 
-from app.cb0_guard import RETRY_SEED_STRIDE, longest_run, retry_seed
-from app.config import COLLAPSE_SILENCE_TOKEN_IDS, DC_SILENCE_TOKEN, ORDINARY_SILENCE_TOKEN_IDS, ServerConfig
-from app.inference import TTSEngine
+from tontaube.cb0_guard import RETRY_SEED_STRIDE, longest_run, retry_seed
+from tontaube.config import COLLAPSE_SILENCE_TOKEN_IDS, DC_SILENCE_TOKEN, ORDINARY_SILENCE_TOKEN_IDS, ServerConfig
+from tontaube.inference import TTSEngine
 from tests.test_cb0_guard import BASE, EOS, _config, _engine, _out, _recognizer, _segment
 
 SIL = COLLAPSE_SILENCE_TOKEN_IDS[0]
@@ -14,8 +14,8 @@ SIL2 = ORDINARY_SILENCE_TOKEN_IDS[0]
 
 
 async def _segment_warnings(engine):
-    """Run one segment; return (codes, the formatted WARNING messages of app.inference's logger)."""
-    with patch('app.inference.logger') as log:
+    """Run one segment; return (codes, the formatted WARNING messages of tontaube.inference's logger)."""
+    with patch('tontaube.inference.logger') as log:
         codes = await _segment(engine)
     return codes, [c.args[0] % c.args[1:] for c in log.warning.call_args_list]
 

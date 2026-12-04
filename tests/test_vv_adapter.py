@@ -19,10 +19,10 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-import app.dualcodec_utils as du
-import app.vv_adapter as va
-from app.config import ServerConfig
-from app.inference import TTSEngine
+import tontaube.dualcodec_utils as du
+import tontaube.vv_adapter as va
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
 from tests.test_decode_end_fix import (
     HOP, HZ, LENGTHS, SPT, _codes, fake_dc_decode, fake_vv_decode, fake_vv_encode,
 )
@@ -60,10 +60,10 @@ def tiny_adapter(zero=False, seed=0):
 
 @pytest.fixture
 def fakes():
-    with patch("app.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
-            patch("app.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
-            patch("app.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
-            patch("app.vv_adapter.dc_latent", side_effect=fake_dc_latent):
+    with patch("tontaube.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
+            patch("tontaube.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
+            patch("tontaube.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
+            patch("tontaube.vv_adapter.dc_latent", side_effect=fake_dc_latent):
         yield
 
 
@@ -71,10 +71,10 @@ def fakes():
 def level_fakes(short=0):
     """The fakes, with fake_dc_levels as the DualCodec decode."""
     dc = lambda d, s, a: fake_dc_levels(d, s, a, short)  # noqa: E731
-    with patch("app.dualcodec_utils.codes_to_audio_tensor", side_effect=dc), \
-            patch("app.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
-            patch("app.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
-            patch("app.vv_adapter.dc_latent", side_effect=fake_dc_latent):
+    with patch("tontaube.dualcodec_utils.codes_to_audio_tensor", side_effect=dc), \
+            patch("tontaube.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
+            patch("tontaube.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
+            patch("tontaube.vv_adapter.dc_latent", side_effect=fake_dc_latent):
         yield
 
 
@@ -173,9 +173,9 @@ def test_a_shift_by_one_frame_fails_the_flat_comparison(shift):
     model = tiny_adapter()
     ref = flat_reference_decode(model, sem, ac)
     if shift == "gate":
-        bad = patch("app.vv_adapter.silence_gate", side_effect=lambda a, t: torch.roll(REFERENCE_GATE(a, t), 1, dims=1))
+        bad = patch("tontaube.vv_adapter.silence_gate", side_effect=lambda a, t: torch.roll(REFERENCE_GATE(a, t), 1, dims=1))
     else:
-        bad = patch("app.vv_adapter.dc_latent", side_effect=lambda d, s, a: torch.roll(fake_dc_latent(d, s, a), 1, -1))
+        bad = patch("tontaube.vv_adapter.dc_latent", side_effect=lambda d, s, a: torch.roll(fake_dc_latent(d, s, a), 1, -1))
     with level_fakes(), bad:
         on = _decode(sem, ac, end_fix=True, vv_adapter=model)
     assert on.shape == ref.shape
@@ -201,7 +201,7 @@ def test_zero_codes_fail_as_with_the_adapter_off(fakes, end_fix):
     """K = 0: the off decode raises (torch.cat of no VibeVoice frames); with the adapter it raises the same error."""
     with pytest.raises(ValueError) as off:
         _decode([], [[], [], []], end_fix=end_fix)
-    with patch("app.vv_adapter.logger") as log, pytest.raises(ValueError) as on:
+    with patch("tontaube.vv_adapter.logger") as log, pytest.raises(ValueError) as on:
         _decode([], [[], [], []], end_fix=end_fix, vv_adapter=tiny_adapter())
     assert str(on.value) == str(off.value)
     assert not log.warning.called                       # no misleading "adapter skipped" warning
@@ -233,7 +233,7 @@ def test_silent_frames_stay_production(fakes):
     """Gate 0 below -65 dBFS: with a silent DualCodec decode the correction is switched off everywhere."""
     sem, ac = _codes(452)
     silent = lambda dc, s, a: fake_dc_decode(dc, s, a) * 1e-5   # ~ -110 dBFS
-    with patch("app.dualcodec_utils.codes_to_audio_tensor", side_effect=silent):
+    with patch("tontaube.dualcodec_utils.codes_to_audio_tensor", side_effect=silent):
         off = _decode(sem, ac, end_fix=True)
         on = _decode(sem, ac, end_fix=True, vv_adapter=tiny_adapter())
     assert torch.equal(on, off)
@@ -309,7 +309,7 @@ def test_unlisted_checkpoint_needs_the_override(tmp_path):
     path, sha, _ = _tiny_ckpt(tmp_path)
     with pytest.raises(va.VVAdapterCheckpointError, match="not an approved"):
         va.load_vv_adapter(path, sha)
-    with patch("app.vv_adapter.logger") as log:
+    with patch("tontaube.vv_adapter.logger") as log:
         assert va.load_vv_adapter(path, sha, allow_unlisted=True).sha256 == sha
     assert "NOT an approved" in log.warning.call_args.args[0]
 
@@ -346,18 +346,18 @@ def _engine(path="", sha="", allow_unlisted=False, vibevoice=True):
 def no_models():
     """Every loader TTSEngine.load calls, stubbed: no model files, no GPU."""
     runtime = SimpleNamespace(dualcodec="dc", w2vbert="w2v", vibevoice="vv")
-    with patch("app.inference.resolve_codebook_model_paths", return_value=[f"/models/cb{i}" for i in range(4)]), \
-            patch("app.inference.resolve_runtime_model_paths", return_value=runtime), \
-            patch("app.inference.read_codebook_metadata", side_effect=lambda p: (int(p[-1]), 4)), \
-            patch("app.inference.load_tokenizer", return_value=MagicMock()), \
-            patch("app.inference.ControlCatalog.load", return_value=None), \
-            patch("app.inference.get_dc_inference", return_value=MagicMock()), \
-            patch("app.inference.load_recognizer", return_value=None), \
+    with patch("tontaube.inference.resolve_codebook_model_paths", return_value=[f"/models/cb{i}" for i in range(4)]), \
+            patch("tontaube.inference.resolve_runtime_model_paths", return_value=runtime), \
+            patch("tontaube.inference.read_codebook_metadata", side_effect=lambda p: (int(p[-1]), 4)), \
+            patch("tontaube.inference.load_tokenizer", return_value=MagicMock()), \
+            patch("tontaube.inference.ControlCatalog.load", return_value=None), \
+            patch("tontaube.inference.get_dc_inference", return_value=MagicMock()), \
+            patch("tontaube.inference.load_recognizer", return_value=None), \
             patch.object(TTSEngine, "_encode_default_prompt", return_value=(None, None)), \
-            patch("app.inference.build_codebook_engines", new=AsyncMock(return_value=[MagicMock() for _ in range(4)])), \
-            patch("app.inference.load_vibevoice_tokenizer", return_value=SimpleNamespace(device=torch.device("cpu"))), \
-            patch("app.inference.VVDecodeEngine", return_value=MagicMock()), \
-            patch("app.inference.free_memory"):
+            patch("tontaube.inference.build_codebook_engines", new=AsyncMock(return_value=[MagicMock() for _ in range(4)])), \
+            patch("tontaube.inference.load_vibevoice_tokenizer", return_value=SimpleNamespace(device=torch.device("cpu"))), \
+            patch("tontaube.inference.VVDecodeEngine", return_value=MagicMock()), \
+            patch("tontaube.inference.free_memory"):
         yield
 
 
@@ -372,8 +372,8 @@ async def test_engine_load_checks_the_checkpoint_before_any_model(tmp_path, prob
     )
     engine.config.enable_verbalization = True           # the verbalizer used to be the first thing load() loads
     too_late = AssertionError("a model started loading before the adapter checkpoint was checked")
-    with patch("app.inference.resolve_verbalizer_model_path", side_effect=too_late), \
-            patch("app.inference.resolve_codebook_model_paths", side_effect=too_late):
+    with patch("tontaube.inference.resolve_verbalizer_model_path", side_effect=too_late), \
+            patch("tontaube.inference.resolve_codebook_model_paths", side_effect=too_late):
         with pytest.raises(va.VVAdapterCheckpointError):
             await engine.load()
     assert engine.vv_adapter is None
@@ -385,7 +385,7 @@ async def test_engine_load_rejects_a_context_off_the_grid(tmp_path, monkeypatch)
     monkeypatch.setitem(va.APPROVED_SHA256, sha, "test checkpoint")
     engine = _engine(path, sha)
     engine.config.chunk_context_seconds = 5.0
-    with patch("app.inference.resolve_codebook_model_paths", side_effect=AssertionError("too late")):
+    with patch("tontaube.inference.resolve_codebook_model_paths", side_effect=AssertionError("too late")):
         with pytest.raises(RuntimeError, match="decode context"):
             await engine.load()
 
@@ -396,7 +396,7 @@ async def test_engine_load_wires_the_checked_adapter(tmp_path, monkeypatch, vibe
     path, sha, m = _tiny_ckpt(tmp_path)
     monkeypatch.setitem(va.APPROVED_SHA256, sha, "test checkpoint")
     engine = _engine(path, sha, vibevoice=vibevoice)
-    with no_models(), patch("app.inference.logger") as log:
+    with no_models(), patch("tontaube.inference.logger") as log:
         await engine.load()
     if vibevoice:
         assert isinstance(engine.vv_adapter, va.ResAdapter) and engine.vv_adapter.sha256 == sha
@@ -413,7 +413,7 @@ async def test_engine_load_wires_the_checked_adapter(tmp_path, monkeypatch, vibe
 @pytest.mark.asyncio
 async def test_engine_load_without_the_flag_has_no_adapter():
     engine = _engine()
-    with no_models(), patch("app.inference.load_vv_adapter", side_effect=AssertionError("loaded")):
+    with no_models(), patch("tontaube.inference.load_vv_adapter", side_effect=AssertionError("loaded")):
         await engine.load()
     assert engine.vv_adapter is None
 
@@ -432,7 +432,7 @@ async def test_predict_passes_the_adapter(adapter):
     engine._generate_semantic = AsyncMock(return_value=([1] * 100, []))
     engine._generate_acoustic = AsyncMock(return_value=[2] * 100)
     audio = torch.full((1, 1, 2400), 0.1)
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=audio) as decode:
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=audio) as decode:
         await engine.generate("Test text.", temperature=0.6)
     assert decode.call_args.kwargs["vv_adapter"] is engine.vv_adapter

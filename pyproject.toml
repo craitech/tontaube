@@ -3,14 +3,27 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tontaube-inference"
-version = "1.2.1"
-description = "Inference server for Tontaube text-to-speech"
+name = "tontaube"
+version = "1.4.0"
+description = "Open-source inference server for Tontaube text-to-speech"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dynamic = ["dependencies"]
 license = "Apache-2.0"
+keywords = ["text-to-speech", "tts", "speech-synthesis", "inference-server", "voice-cloning"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES", "VibeVoice/LICENSE", "voices/LICENSE"]
+
+[project.urls]
+Homepage = "https://tontaube.ai"
+Repository = "https://github.com/craitech/tontaube"
+"API client" = "https://pypi.org/project/tontaube-client/"
 
 [project.optional-dependencies]
 # Torch builds. These extras only select where torch, torchaudio and torchvision
@@ -40,18 +53,19 @@ vllm = [
 ]
 
 [project.entry-points."vllm.general_plugins"]
-tontaube = "app.model.vllm_plugin:register"
+tontaube = "tontaube.model.vllm_plugin:register"
 
 [project.scripts]
-tontaube = "app.cli:main"
+tontaube = "tontaube.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["app*", "VibeVoice*", "voices*", "flash*"]
+include = ["tontaube*", "VibeVoice*", "voices*", "flash*", "turbo*"]
 exclude = ["flash.extension*", "flash.web*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-app = [
+"turbo.cpu" = ["controls.json"]
+tontaube = [
     "ui/*.html",
     "ui/*.css",
     "ui/*.js",
@@ -70,6 +84,13 @@ flash = [
     "**/*.cpp",
     "**/*.h",
     "gpu/*.json",
+]
+# TontaubeV1.1 Turbo on the CPU: the C++ engine (built on first use together with flash/engine/ and tontaube/native/).
+turbo = [
+    "engine/*.cpp",
+    "engine/*.h",
+    "engine/*.inc",
+    "engine/SOURCE.md",
 ]
 voices = [
     "LICENSE",

@@ -1,6 +1,6 @@
 import torch
 
-from app.main import _trim_boundary_silence
+from tontaube.main import _trim_boundary_silence
 
 
 SAMPLE_RATE = 24_000

@@ -1,7 +1,7 @@
 import base64
 from pathlib import Path
 
-from app import utils
+from tontaube import utils
 
 
 def test_uploaded_voice_decode_is_bounded_at_prompt_duration(monkeypatch):

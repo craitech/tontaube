@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 
-from app import model_sources
+from tontaube import model_sources
 
 
 def test_codebook_metadata_comes_from_hf_config(tmp_path):

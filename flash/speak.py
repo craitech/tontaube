@@ -51,10 +51,10 @@ CU126_HINT = ("for the GPU, install the CUDA 12.6 PyTorch build (README.md, \"GP
 
 def gpu_unsupported():
     """The installed PyTorch build has no kernels for the GPU (e.g. the default CUDA 12.8 wheels on a GTX 10 series card):
-    its name, else None. The same rule as `tontaube serve` (app/torch_variant.py)."""
+    its name, else None. The same rule as `tontaube serve` (tontaube/torch_variant.py)."""
     try:
         import torch
-        from app.torch_variant import build_supports
+        from tontaube.torch_variant import build_supports
         cap = torch.cuda.get_device_capability(0)
         if build_supports(cap, torch.cuda.get_arch_list()):
             return None

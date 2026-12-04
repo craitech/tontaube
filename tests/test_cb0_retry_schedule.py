@@ -9,13 +9,13 @@ from unittest.mock import patch
 
 import pytest
 
-from app.cb0_guard import retry_seed
+from tontaube.cb0_guard import retry_seed
 from tests.test_quality_gate import (BASE, GERMAN, PLAIN, ScriptedGate, _config, _engine, _out, _request, _segment,
                                      _sent)
 
 
 async def _warnings(engine, **kwargs):
-    with patch('app.inference.logger') as log:
+    with patch('tontaube.inference.logger') as log:
         codes = await _segment(engine, **kwargs)
     return codes, [c.args[0] % c.args[1:] for c in log.warning.call_args_list]
 
@@ -39,8 +39,8 @@ async def test_gate_piece_takes_the_gate_seeds_even_with_the_stream_flag():
     """Defensive: the gate's schedule wins over STREAM_RETRY_FIX's if both were ever set on one call."""
     gate = ScriptedGate({20: 'R_len', 21: 'pass'})
     engine = _engine(_config(), [_out(80, 20), _out(80, 21)], gate)
-    with patch('app.inference.tokenize_text', return_value=[10]), patch(
-            'app.inference.SamplingParams', side_effect=lambda **kw: __import__('types').SimpleNamespace(**kw)):
+    with patch('tontaube.inference.tokenize_text', return_value=[10]), patch(
+            'tontaube.inference.SamplingParams', side_effect=lambda **kw: __import__('types').SimpleNamespace(**kw)):
         codes, _ = await engine._generate_semantic_segment(
             seg_idx=0, segments=['a' * 100], prev_chunk_global=None,
             sampling=dict(temperature=0.8, top_p=0.95, top_k=50, seed=1000), voice_prompt=([5, 6, 7], None),
@@ -94,7 +94,7 @@ def test_stream_fix_label_names_the_kept_closest_attempt():
     """STREAM_RETRY_FIX keeps the attempt closest to the chars/s window; the FAIL-SHIPPED label names ITS failure."""
     from tests.test_stream_retry_fix import FAILS, _engine as _stream_engine, _run as _stream_run
 
-    with patch('app.inference.logger') as log:
+    with patch('tontaube.inference.logger') as log:
         codes, params, _ = _stream_run(_stream_engine(), FAILS, True)
     warnings = [c.args[0] % c.args[1:] for c in log.warning.call_args_list]
     retries = [m for m in warnings if ' retry 3/' in m]

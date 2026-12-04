@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 import torch
 
-import app.main as app_main
-import app.mossformer2_postprocessor as mossformer_module
-from app.main import TTSRequest
-from app.mossformer2_postprocessor import _replace_high_band
+import tontaube.main as app_main
+import tontaube.mossformer2_postprocessor as mossformer_module
+from tontaube.main import TTSRequest
+from tontaube.mossformer2_postprocessor import _replace_high_band
 
 
 @pytest.mark.parametrize("length", [1, 127, 192000, 192001, 500003])

@@ -11,11 +11,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 import torch
 
-import app.main as app_main
-from app.config import ServerConfig
-from app.inference import TTSEngine
-from app.opus_stream import OpusStreamEncoder
-from app.stream_lead_trim import OPUS_GRID_SAMPLES, stream_lead_cut, trim_stream_lead
+import tontaube.main as app_main
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
+from tontaube.opus_stream import OpusStreamEncoder
+from tontaube.stream_lead_trim import OPUS_GRID_SAMPLES, stream_lead_cut, trim_stream_lead
 
 SR = 24_000
 GAIN_36 = 10.0 ** (-3.6 / 20.0)

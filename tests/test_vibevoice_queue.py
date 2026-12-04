@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 import torch
 
-from app.vibevoice_utils import VVDecodeEngine
+from tontaube.vibevoice_utils import VVDecodeEngine
 
 
 @pytest.mark.asyncio

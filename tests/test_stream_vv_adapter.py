@@ -20,11 +20,11 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-import app.dualcodec_utils as du
-import app.vv_adapter as va
-from app.config import ServerConfig
-from app.inference import TTSEngine
-from app.stream_lead_trim import trim_stream_lead
+import tontaube.dualcodec_utils as du
+import tontaube.vv_adapter as va
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
+from tontaube.stream_lead_trim import trim_stream_lead
 from tests.test_decode_end_fix import HOP, HZ, SPT, fake_vv_decode, fake_vv_encode
 from tests.test_vv_adapter import _engine, _tiny_ckpt, fake_dc_latent, fake_dc_levels, no_models, tiny_adapter
 
@@ -64,7 +64,7 @@ def stream_frames(model, sem, ac, n_held, a, b, final=False):
     audio = fake_dc_levels(None, s, c)
     if final:
         audio = va.stream_tail_audio(audio, n_held)
-    with patch("app.vv_adapter.dc_latent", side_effect=fake_dc_latent):
+    with patch("tontaube.vv_adapter.dc_latent", side_effect=fake_dc_latent):
         return va.correct_stream_frames(model, object(), s, c, audio, fake_vv_encode(None, audio), a, b, final=final)
 
 
@@ -199,9 +199,9 @@ def stream_engine(seg_lengths, early=True, prefix=False, adapter=None, flag=True
 
 @contextlib.contextmanager
 def stream_fakes():
-    with patch("app.inference.codes_to_audio_tensor", side_effect=fake_dc_levels), \
-            patch("app.inference.vv_encode", side_effect=fake_vv_encode), \
-            patch("app.vv_adapter.dc_latent", side_effect=fake_dc_latent):
+    with patch("tontaube.inference.codes_to_audio_tensor", side_effect=fake_dc_levels), \
+            patch("tontaube.inference.vv_encode", side_effect=fake_vv_encode), \
+            patch("tontaube.vv_adapter.dc_latent", side_effect=fake_dc_latent):
         yield
 
 
@@ -215,10 +215,10 @@ def run_stream(engine, inner=True):
 
 
 def predict_decode(sem, ac, adapter, end_fix=True):
-    with patch("app.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_levels), \
-            patch("app.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
-            patch("app.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
-            patch("app.vv_adapter.dc_latent", side_effect=fake_dc_latent):
+    with patch("tontaube.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_levels), \
+            patch("tontaube.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
+            patch("tontaube.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode), \
+            patch("tontaube.vv_adapter.dc_latent", side_effect=fake_dc_latent):
         return du.decode_chunked_with_context(object(), object(), sem, ac, hz=HZ, context_seconds=6.0,
                                               end_fix=end_fix, end_fade_ms=15.0, vv_adapter=adapter)
 
@@ -272,8 +272,8 @@ def test_off_is_the_pre_flag_stream(why):
     adapter = None if why == "no adapter" else tiny_adapter()
     n_cb = 3 if why == "3-level codes" else 4
     engine, _ = stream_engine([60, 80, 45], adapter=adapter, flag=why != "flag off", n_codebooks=n_cb)
-    with patch("app.inference.correct_stream_frames", side_effect=AssertionError("adapter called")), \
-            patch("app.inference.stream_tail_audio", side_effect=AssertionError("tail fix called")):
+    with patch("tontaube.inference.correct_stream_frames", side_effect=AssertionError("adapter called")), \
+            patch("tontaube.inference.stream_tail_audio", side_effect=AssertionError("tail fix called")):
         out = run_stream(engine)
     ref_engine, _ = stream_engine([60, 80, 45], adapter=None, flag=False, n_codebooks=n_cb)
     ref = run_stream(ref_engine)
@@ -322,7 +322,7 @@ async def test_load_checks_the_stream_pad_against_the_lookahead(tmp_path, monkey
     engine.config.stream_vv_adapter = flag
     engine.config.streaming_dc_pad_tokens = 0
     if flag:
-        with patch("app.inference.resolve_codebook_model_paths", side_effect=AssertionError("too late")):
+        with patch("tontaube.inference.resolve_codebook_model_paths", side_effect=AssertionError("too late")):
             with pytest.raises(RuntimeError, match="lookahead"):
                 await engine.load()
     else:
@@ -338,7 +338,7 @@ async def test_load_logs_where_the_adapter_runs(tmp_path, monkeypatch, flag):
     monkeypatch.setitem(va.APPROVED_SHA256, sha, "test checkpoint")
     engine = _engine(path, sha)
     engine.config.stream_vv_adapter = flag
-    with no_models(), patch("app.vv_adapter.logger") as log:
+    with no_models(), patch("tontaube.vv_adapter.logger") as log:
         await engine.load()
     line = [c for c in log.info.call_args_list if c.args[0].startswith("VibeVoice adapter on")][0]
     assert line.args[-1] == ("/predict and /stream" if flag else "/predict only, /stream unchanged (STREAM_VV_ADAPTER=0)")
@@ -363,7 +363,7 @@ def test_a_decode_window_from_first_code_equals_the_whole_stream(n, a, b, final)
         return va.correct_stream_frames(model, object(), sem, ac, audio[..., first * va.DC_HOP:],
                                         z_prod[:, 3 * first // 5:], a, b, final=final, first_code=first)
 
-    with patch("app.vv_adapter.dc_latent", side_effect=fake_dc_latent):
+    with patch("tontaube.vv_adapter.dc_latent", side_effect=fake_dc_latent):
         full = va.correct_stream_frames(model, object(), sem, ac, audio, z_prod, a, b, final=final)
         for first in (0, s // 10 * 5, s):
             torch.testing.assert_close(frames(first), full, atol=0, rtol=0)

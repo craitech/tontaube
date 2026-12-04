@@ -11,9 +11,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import torch
 
-import app.dualcodec_utils as du
-from app.config import DUALCODEC_SAMPLE_RATE, ServerConfig
-from app.inference import TTSEngine
+import tontaube.dualcodec_utils as du
+from tontaube.config import DUALCODEC_SAMPLE_RATE, ServerConfig
+from tontaube.inference import TTSEngine
 
 HZ = 12.5
 SPT = 1920  # samples per DualCodec token at 24 kHz
@@ -53,9 +53,9 @@ def fake_vv_decode(_vv, frames, cache=None):
 
 @pytest.fixture
 def fakes():
-    with patch("app.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
-            patch("app.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
-            patch("app.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode):
+    with patch("tontaube.dualcodec_utils.codes_to_audio_tensor", side_effect=fake_dc_decode), \
+            patch("tontaube.dualcodec_utils.vv_encode", side_effect=fake_vv_encode), \
+            patch("tontaube.dualcodec_utils.vv_decode_streaming", side_effect=fake_vv_decode):
         yield
 
 
@@ -229,8 +229,8 @@ async def test_predict_passes_the_flag(flag):
     engine._generate_semantic = AsyncMock(return_value=([1] * 100, []))
     engine._generate_acoustic = AsyncMock(return_value=[2] * 100)
     audio = torch.full((1, 1, 2400), 0.1)
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=audio) as decode:
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=audio) as decode:
         await engine.generate("Test text.", temperature=0.6)
     assert decode.call_args.kwargs["end_fix"] is flag
     assert decode.call_args.kwargs["end_fade_ms"] == 12.0

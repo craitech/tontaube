@@ -4,9 +4,9 @@ import logging
 import httpx
 import pytest
 
-import app.main as app_main
-from app.config import DEFAULT_STREAMING_INITIAL_SECONDS, MAX_STREAMING_INITIAL_SECONDS
-from app.stream_calibration import (
+import tontaube.main as app_main
+from tontaube.config import DEFAULT_STREAMING_INITIAL_SECONDS, MAX_STREAMING_INITIAL_SECONDS
+from tontaube.stream_calibration import (
     CALIBRATION_TEXT,
     StreamCalibration,
     quantize_down,
@@ -156,7 +156,7 @@ async def _stream(monkeypatch, engine, body, calibrate=True):
     monkeypatch.setattr(app_main, "_get_engine", get_engine)
     monkeypatch.setattr(app_main, "_unload_engine", lambda: None)
 
-    monkeypatch.setattr("app.stream_writers.Mp3StreamWriter", _Writer)
+    monkeypatch.setattr("tontaube.stream_writers.Mp3StreamWriter", _Writer)
     application = app_main.create_app()
     async with application.router.lifespan_context(application):
         client = httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://testserver")
@@ -205,7 +205,7 @@ async def test_without_calibration_the_fixed_default_applies_and_the_first_strea
 
     monkeypatch.setattr(app_main, "_get_engine", get_engine)
     monkeypatch.setattr(app_main, "_unload_engine", lambda: None)
-    monkeypatch.setattr("app.stream_writers.Mp3StreamWriter", _Writer)
+    monkeypatch.setattr("tontaube.stream_writers.Mp3StreamWriter", _Writer)
     application = app_main.create_app()
     async with application.router.lifespan_context(application):
         client = httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://testserver")

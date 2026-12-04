@@ -3,8 +3,8 @@ import asyncio
 
 import pytest
 
-from app.verbalizer import CHUNK_MAX_CHARS, Verbalizer, _plausible, _weight, split_for_verbalizer
-from app.verbalizer_draft import DraftFollower, Normalizer
+from tontaube.verbalizer import CHUNK_MAX_CHARS, Verbalizer, _plausible, _weight, split_for_verbalizer
+from tontaube.verbalizer_draft import DraftFollower, Normalizer
 
 
 # ── The draft ────────────────────────────────────────────────────────────────
@@ -224,7 +224,7 @@ def test_broken_output_and_unreadable_text_give_no_output():
 def test_verbalize_endpoint(monkeypatch):
     from fastapi.testclient import TestClient
 
-    from app import verbalizer_server
+    from tontaube import verbalizer_server
 
     class Fake:
         async def verbalize(self, text):

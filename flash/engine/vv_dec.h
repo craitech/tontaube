@@ -304,21 +304,24 @@ struct VVDec {
         return std::max<int64_t>(1, (M + k * n - 1) / (k * n));
     }
     // One frame of each of B streams through every stage together, so the quantized weights are read once for all
-    // streams: lat[b] [64] -> audio[b] [HOP]. Stream b's state pieces are read at si[b * NP + p] and the new ones
+    // streams: lat[b] [64] -> audio[b] [HOP]. With L > 1 every stream brings L consecutive latent frames at once
+    // (lat[b] [L][64] -> audio[b] [L][HOP]): the L frames are L rows of one causal sequence per stage, so the weights are
+    // read once for L frames (time batching), and the result is the same bits as L calls with one frame each. Stream b's state pieces are read at si[b * NP + p] and the new ones
     // written to so[b * NP + p] (NP = npiece; the same memory is fine). Every row has the same bits as for the
     // stream alone. Per block: X -> O (fused tiles, or the mixer x1 -> O, rms(x1) -> Q, then the FFN with GELU and the
     // residual add as the linears' epilogues), new states from X, swap.
-    void pass_x86(int64_t B, const float *const *lat, const float *const *si, float *const *so, float *const *audio) {
-        if (B > cap) {
-            for (auto *v : {&O, &X, &P, &H, &Q, &ns}) v->resize(v->size() / cap * B);
-            cap = B;
+    void pass_x86(int64_t B, const float *const *lat, const float *const *si, float *const *so, float *const *audio,
+                  int64_t L = 1) {
+        if (B * L > cap) {
+            for (auto *v : {&O, &X, &P, &H, &Q, &ns}) v->resize(v->size() / cap * (B * L));
+            cap = B * L;
         }
         const kern::Par par = pool_par(pool);
         const int64_t NP = npiece;
         std::vector<const float *> stp((size_t)B);
         std::vector<float *> nsp((size_t)B);
-        int64_t T = 1;
-        for (int64_t b = 0; b < B; b++) memcpy(O.data() + b * LAT, lat[b], (size_t)LAT * sizeof(float));
+        int64_t T = L;
+        for (int64_t b = 0; b < B; b++) memcpy(O.data() + b * L * LAT, lat[b], (size_t)(L * LAT) * sizeof(float));
         for (int i = 0; i < NS; i++) {
             const double t0 = now_s();
             Stage &s = S[i];
@@ -373,7 +376,7 @@ struct VVDec {
         for (int64_t b = 0; b < B; b++)
             memcpy(so[b * NP + NP - 1], O.data() + (b * T + T - R) * Ch, (size_t)R * Ch * sizeof(float));
         t_stage[NS] += now_s() - t1;
-        calls += B;
+        calls += B * L;
     }
 #endif
 
@@ -407,6 +410,25 @@ struct VVDec {
             decode_one(lat[b], audio[b]);
             if (St[b] != this) swap_state(*St[b]);
         }
+    }
+    // n consecutive latent frames of one stream in one pass: lat [n][LAT] -> audio [n][HOP], every frame's audio and the new
+    // state the same bits as n decode() calls in turn, for any n (a partial group at the end of a stream is fine). On x86
+    // the weights are read once for the n frames; elsewhere the frames go one after the other.
+    void decode_n(int n, const float *lat, float *audio) {
+#ifdef TT_KERN
+        if (x86 && !wrows.act8 && n > 1) {
+            const int64_t NP = npiece;
+            sout.resize((size_t)NP);
+            float **o = sout.data();
+            for (Stage &st : S) { *o++ = st.st.data(); for (Block &k : st.b) *o++ = k.st.data(); }
+            *o = hst.data();
+            const float *l = lat;
+            float *a = audio;
+            pass_x86(1, &l, sout.data(), sout.data(), &a, n);
+            return;
+        }
+#endif
+        for (int i = 0; i < n; i++) decode(lat + (size_t)i * LAT, audio + (size_t)i * HOP);
     }
     void swap_state(VVDec &o) {
         for (int i = 0; i < NS; i++) {

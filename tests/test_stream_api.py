@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-import app.main as app_main
-from app.config import VERBALIZER_CONTEXTUAL, VERBALIZER_MODES, VERBALIZER_OFF, VERBALIZER_RULES
-from app.main import TTSRequest, TTSRequestOptionError, _verbalizer_mode
-from app.stream_writers import pcm16
+import tontaube.main as app_main
+from tontaube.config import VERBALIZER_CONTEXTUAL, VERBALIZER_MODES, VERBALIZER_OFF, VERBALIZER_RULES
+from tontaube.main import TTSRequest, TTSRequestOptionError, _verbalizer_mode
+from tontaube.stream_writers import pcm16
 from tests.test_flash_server import FakeFlash, flash_engine, needs_opus  # noqa: F401
 from tests.test_openai_api import _call
 
@@ -62,7 +62,7 @@ class FakeV11:
 @pytest.fixture
 def rules(monkeypatch):
     """The rule verbalizer replaced by a stand-in (the C++ front end is built on first use)."""
-    from app import verbalize_rules
+    from tontaube import verbalize_rules
 
     seen = []
     monkeypatch.setattr(verbalize_rules, "front_end", lambda: None)
@@ -110,7 +110,7 @@ async def test_stream_opus_sends_the_framed_opus_of_ws_stream(monkeypatch, flash
 
 @pytest.mark.asyncio
 async def test_stream_opus_without_libopus_is_a_422(monkeypatch):
-    monkeypatch.setitem(sys.modules, "app.opus_stream", None)         # the import fails as without libopus
+    monkeypatch.setitem(sys.modules, "tontaube.opus_stream", None)         # the import fails as without libopus
     response = await _call(monkeypatch, FakeV11(), "/stream", {"text": "Hi.", "format": "opus"}, model="v1.1")
     assert response.status_code == 422 and response.json()["code"] == "opus_unavailable"
     assert "libopus" in response.json()["error"]
@@ -178,7 +178,7 @@ def test_every_verbalizer_mode_is_english_only(flash, mode, monkeypatch, rules):
 
 
 def test_rules_need_flash_front_end_on_the_base_model(monkeypatch):
-    from app import verbalize_rules
+    from tontaube import verbalize_rules
 
     def broken():
         raise RuntimeError("no C++ compiler")

@@ -8,8 +8,8 @@ import random
 
 import pytest
 
-import app.config as config_module
-from app.text import _known_non_end, _last_sentence_cut, split_long_text
+import tontaube.config as config_module
+from tontaube.text import _known_non_end, _last_sentence_cut, split_long_text
 
 
 def _new(text, **kwargs):

@@ -4,10 +4,10 @@ Each test references the relevant property/equation of the scheme.
 """
 import pytest
 
-from app.config import SEMANTIC_VOCAB_SIZE, ACOUSTIC_VOCAB_SIZE
-from app.model.vllm_model import get_codebook_offset
-from app.dualcodec_utils import split_at_markers
-from app.inference import TTSEngine, _extract_acoustic_codes
+from tontaube.config import SEMANTIC_VOCAB_SIZE, ACOUSTIC_VOCAB_SIZE
+from tontaube.model.vllm_model import get_codebook_offset
+from tontaube.dualcodec_utils import split_at_markers
+from tontaube.inference import TTSEngine, _extract_acoustic_codes
 
 
 # ---------------------------------------------------------------------------

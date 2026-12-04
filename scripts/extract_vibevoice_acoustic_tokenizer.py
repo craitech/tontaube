@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from app.vibevoice_assets import extract_acoustic_tokenizer
+from tontaube.vibevoice_assets import extract_acoustic_tokenizer
 
 
 def main() -> None:

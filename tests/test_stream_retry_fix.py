@@ -15,8 +15,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import torch
 
-from app.config import ServerConfig
-from app.inference import TTSEngine
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
 
 TEXT = "a" * 80                                                       # 80 chars: the window 8-20 chars/s = 50-125 codes at 12.5 Hz
 
@@ -35,8 +35,8 @@ def _run(engine, outputs, flag, early=False, forced_prefix=None):
     sampling = dict(temperature=0.8, top_p=0.95, top_k=50, seed=123)
 
     async def go():
-        with patch("app.inference.tokenize_text", return_value=[10]), \
-                patch("app.inference.SamplingParams", side_effect=lambda **kw: SimpleNamespace(**kw)):
+        with patch("tontaube.inference.tokenize_text", return_value=[10]), \
+                patch("tontaube.inference.SamplingParams", side_effect=lambda **kw: SimpleNamespace(**kw)):
             return await engine._generate_semantic_segment(
                 seg_idx=0, segments=[TEXT], prev_chunk_global=None, sampling=sampling, voice_prompt=(None, None), prefix=None,
                 max_new_tokens=400, early_mode=early, forced_prefix=forced_prefix, stream_retry_fix=flag)
@@ -125,8 +125,8 @@ def test_streaming_passes_the_configured_flag():
 
         async def collect():
             return [c async for c in engine.generate_streaming("Some text for the stream.", max_new_tokens=400)]
-        with patch("app.inference.codes_to_audio_tensor", return_value=torch.zeros(1, 1, 76800)), \
-                patch("app.inference.vv_encode", return_value=torch.zeros(1, 30, 3)):
+        with patch("tontaube.inference.codes_to_audio_tensor", return_value=torch.zeros(1, 1, 76800)), \
+                patch("tontaube.inference.vv_encode", return_value=torch.zeros(1, 30, 3)):
             asyncio.run(collect())
         calls = engine._generate_semantic_segment.call_args_list
         assert len(calls) == 2 and all(c.kwargs["stream_retry_fix"] is flag for c in calls)

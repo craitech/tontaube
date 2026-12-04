@@ -2,7 +2,7 @@
 import pytest
 import torch
 
-from app.lite.gpu import arch, kernels, kernels_fma, tuning
+from tontaube.lite.gpu import arch, kernels, kernels_fma, tuning
 
 TENSOR_CORE = [(7, 0), (7, 5), (8, 0), (8, 6), (8, 9), (9, 0), (10, 0), (12, 0)]
 PRE_VOLTA = [(5, 2), (6, 0), (6, 1)]

@@ -8,9 +8,9 @@ import httpx
 import pytest
 import torch
 
-import app.main as app_main
-from app import utils
-from app.config import (
+import tontaube.main as app_main
+from tontaube import utils
+from tontaube.config import (
     DUALCODEC_CODEC_ID,
     DUALCODEC_HZ,
     DUALCODEC_MAX_CODEBOOKS,
@@ -18,9 +18,9 @@ from app.config import (
     MAX_VOICE_REFERENCE_B64_CHARS,
     MODEL_VERSION,
 )
-from app.inference import TTSEngine
-from app.main import TTSRequest, create_app
-from app.utils import VoicePromptError
+from tontaube.inference import TTSEngine
+from tontaube.main import TTSRequest, create_app
+from tontaube.utils import VoicePromptError
 
 SEMANTIC = list(range(40))
 ACOUSTIC = [[100 + i] * 40 for i in range(DUALCODEC_MAX_CODEBOOKS - 1)]
@@ -151,8 +151,8 @@ async def test_returns_503_while_the_model_loads(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_requires_the_api_key_like_predict(monkeypatch):
-    monkeypatch.setattr("app.config.REQUIRE_API_KEY", True)
-    monkeypatch.setattr("app.config.TTS_API_KEY", "test-secret")
+    monkeypatch.setattr("tontaube.config.REQUIRE_API_KEY", True)
+    monkeypatch.setattr("tontaube.config.TTS_API_KEY", "test-secret")
     application = create_app()
     transport = httpx.ASGITransport(app=application)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:

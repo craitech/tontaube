@@ -67,9 +67,9 @@ def tiny_dir(tmp_path_factory):
 
 
 def _model(tiny_dir, plan="int4g64", max_len=1024):
-    from app.lite.cpu.model import CpuCodebookModel
-    from app.lite.plans import parse_plan
-    from app.lite.weights import LazyWeights
+    from tontaube.lite.cpu.model import CpuCodebookModel
+    from tontaube.lite.plans import parse_plan
+    from tontaube.lite.weights import LazyWeights
 
     return CpuCodebookModel(tiny_dir, 0, parse_plan(plan), max_len=max_len,
                             weights=LazyWeights(tiny_dir / "model.safetensors", mmap=True))
@@ -91,9 +91,9 @@ def _kl(p_logits, q_logits) -> float:
 
 
 def test_cpu_kernels_match_reference():
-    from app.lite.cpu.linear import CpuLinear
-    from app.native import kernels
-    from app.lite.quant import QLinear, QuantSpec, dequantize_ref
+    from tontaube.lite.cpu.linear import CpuLinear
+    from tontaube.native import kernels
+    from tontaube.lite.quant import QLinear, QuantSpec, dequantize_ref
 
     ext = kernels()
     torch.manual_seed(0)
@@ -177,8 +177,8 @@ def test_cpu_prefix_reuse_matches_fresh_prefill(tiny_dir):
 
 
 def test_cpu_engine_generates_and_reuses(tiny_dir):
-    from app.lite.cpu.engine import CpuEngine
-    from app.lite.sampling import SamplingParams, TokensPrompt
+    from tontaube.lite.cpu.engine import CpuEngine
+    from tontaube.lite.sampling import SamplingParams, TokensPrompt
 
     engine = CpuEngine(_model(tiny_dir), "cb0")
     voice = _voice(6)
@@ -275,7 +275,7 @@ def _rel(a, b):
 
 @pytest.mark.parametrize("quant,fused_max", [(None, 256), ("int8g128", 16)])
 def test_cpu_vibevoice_kernels_match_reference(tiny_vv_dir, monkeypatch, quant, fused_max):
-    import app.codec.vibevoice_cpu as vv_cpu
+    import tontaube.codec.vibevoice_cpu as vv_cpu
 
     monkeypatch.setattr(vv_cpu, "FUSED_MAX_DIM", fused_max)  # 16: the 32/64 blocks take the wide path
     fast = vv_cpu.CpuVibeVoice(tiny_vv_dir, ffn_quant=quant, conv_quant=quant)
@@ -291,7 +291,7 @@ def test_cpu_vibevoice_kernels_match_reference(tiny_vv_dir, monkeypatch, quant, 
 
 @pytest.mark.parametrize("reference", [False, True])
 def test_cpu_vibevoice_streaming_matches_full_decode(tiny_vv_dir, reference):
-    from app.codec.vibevoice_cpu import CpuVibeVoice
+    from tontaube.codec.vibevoice_cpu import CpuVibeVoice
 
     vv = CpuVibeVoice(tiny_vv_dir, ffn_quant="int8g128", conv_quant="int8g128", reference=reference)
     latents = torch.randn(2, 23, VV_DIM, generator=torch.Generator().manual_seed(3))
@@ -318,9 +318,9 @@ def test_cpu_vibevoice_streaming_matches_full_decode(tiny_vv_dir, reference):
 
 
 def test_cpu_compact_text_table_matches_dense(tiny_dir):
-    from app.lite.cpu.model import CpuCodebookModel
-    from app.lite.plans import parse_plan
-    from app.lite.weights import LazyWeights
+    from tontaube.lite.cpu.model import CpuCodebookModel
+    from tontaube.lite.plans import parse_plan
+    from tontaube.lite.weights import LazyWeights
 
     prompt = _voice(4) + _text(5) + [PAD]
     rows = sorted(set(_text(5)) | {PAD})  # the text rows this prompt needs
@@ -338,8 +338,8 @@ def test_cpu_compact_text_table_matches_dense(tiny_dir):
 def test_build_cpu_engines_from_plans(tiny_dir):
     from types import SimpleNamespace
 
-    from app.lite.cpu.engine import build_cpu_engines
-    from app.lite.plans import parse_plan
+    from tontaube.lite.cpu.engine import build_cpu_engines
+    from tontaube.lite.plans import parse_plan
 
     config = SimpleNamespace(max_model_len_per_cb=[256])
     engines = build_cpu_engines(config, [str(tiny_dir)], [parse_plan("int4g64")], bundle=None,

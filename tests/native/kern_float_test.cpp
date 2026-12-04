@@ -1,8 +1,8 @@
-// The float kernels of app/native/kern (act.h, gemm_f32.h, vv.h, detect.h) against scalar references, on every ISA
+// The float kernels of tontaube/native/kern (act.h, gemm_f32.h, vv.h, detect.h) against scalar references, on every ISA
 // this CPU has (AVX2; AVX-512 too, e.g. under Intel SDE), and the ISAs against each other (bit-identical by design).
 // Error measure: |y - ref| / (sum of |terms| of ref) for sums; for exp-based functions relative to what rounding their
 // argument alone may cost (exp(u) has relative condition |u|); limit 1e-6.
-//   g++ -O2 -std=c++17 -I app/native -I flash/engine tests/native/kern_float_test.cpp -o kern_float_test
+//   g++ -O2 -std=c++17 -I tontaube/native -I flash/engine tests/native/kern_float_test.cpp -o kern_float_test
 #include <array>
 #include <cstdio>
 #include <functional>

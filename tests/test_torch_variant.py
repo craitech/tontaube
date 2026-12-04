@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import cli, torch_variant as tv
-from app.torch_variant import CU126_ARCHS, Decision, Gpu
+from tontaube import cli, torch_variant as tv
+from tontaube.torch_variant import CU126_ARCHS, Decision, Gpu
 
 DEFAULT_ARCHS = ["sm_70", "sm_75", "sm_80", "sm_86", "sm_90", "sm_100", "sm_120"]
 PASCAL = Gpu("NVIDIA GeForce GTX 1070 Ti", (6, 1))
@@ -271,7 +271,7 @@ def test_serve_runs_the_check_before_loading_the_app(monkeypatch):
     order: list[str] = []
     monkeypatch.setitem(
         __import__("sys").modules,
-        "app.main",
+        "tontaube.main",
         SimpleNamespace(main=lambda **kwargs: order.append("serve")),
     )
     monkeypatch.setattr(tv, "check_torch_variant", lambda argv: order.append(f"check {argv}"))
@@ -284,6 +284,6 @@ def test_serve_runs_the_check_before_loading_the_app(monkeypatch):
 def test_preflight_and_ui_do_not_run_the_check(monkeypatch):
     called = []
     monkeypatch.setattr(tv, "check_torch_variant", lambda argv: called.append(argv))
-    monkeypatch.setitem(__import__("sys").modules, "app.preflight", SimpleNamespace(main=lambda: None))
+    monkeypatch.setitem(__import__("sys").modules, "tontaube.preflight", SimpleNamespace(main=lambda: None))
     cli.main(["preflight"])
     assert called == []

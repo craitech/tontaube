@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 import torch
 
-from app import utils
+from tontaube import utils
 
 
 def test_cache_stores_full_encoding_and_applies_each_request_cap(tmp_path, monkeypatch):
@@ -54,7 +54,7 @@ def test_release_mapped_weights_is_lossless_and_skips_written_mappings(tmp_path)
     import torch
     from safetensors.torch import save_file
 
-    from app.lite.weights import LazyWeights
+    from tontaube.lite.weights import LazyWeights
 
     if not sys.platform.startswith("linux"):
         pytest.skip("uses /proc/self/smaps and madvise")

@@ -32,7 +32,7 @@ Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/); for the GPU,
 an NVIDIA GPU (the repository's environment brings PyTorch).
 
 ```bash
-git clone --branch v1.2.1 --depth 1 https://github.com/craitech/tontaube.git
+git clone --branch v1.4.0 --depth 1 https://github.com/craitech/tontaube.git
 cd tontaube
 uv run python flash/speak.py "Dr. Weber's invoice from 5/9/2025 lists 3 items." --wav out.wav
 uv run python flash/speak.py --device cpu "Dr. Weber's invoice from 5/9/2025 lists 3 items." --wav out.wav
@@ -41,6 +41,9 @@ uv run python flash/speak.py --device cpu "Dr. Weber's invoice from 5/9/2025 lis
 The first run downloads the weights. On the CPU it also downloads the engine,
 which comes prebuilt with each release; a modified checkout, or
 `FLASH_BUILD_FROM_SOURCE=1`, builds it with a C++17 compiler (`g++`) instead.
+
+After `pip install tontaube` (Python 3.12) the same `from flash...` imports and
+`tontaube serve --model flash` work without a checkout.
 
 On a machine without an NVIDIA GPU, `--extra cpu` gives the environment
 PyTorch's much smaller CPU-only build. Pass it to every `uv run` command:
@@ -57,7 +60,7 @@ PowerShell. Install [uv](https://docs.astral.sh/uv/) and Git, then:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-git clone --branch v1.2.1 --depth 1 https://github.com/craitech/tontaube.git
+git clone --branch v1.4.0 --depth 1 https://github.com/craitech/tontaube.git
 cd tontaube
 uv run python flash/speak.py --device cpu "Dr. Weber's invoice from 5/9/2025 lists 3 items." --wav out.wav
 uv run tontaube serve --model flash --device cpu
@@ -80,7 +83,7 @@ command line tools (`xcode-select --install`, for Git) and
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
-git clone --branch v1.2.1 --depth 1 https://github.com/craitech/tontaube.git
+git clone --branch v1.4.0 --depth 1 https://github.com/craitech/tontaube.git
 cd tontaube
 uv run python flash/speak.py --device cpu "Dr. Weber's invoice from 5/9/2025 lists 3 items." --wav out.wav
 uv run tontaube serve --model flash --device cpu
@@ -184,8 +187,8 @@ For CPU hosting, `Dockerfile.cpu` builds a small image without CUDA, vLLM or
 the TontaubeV1.1 models:
 
 ```bash
-docker build -f Dockerfile.cpu -t tontaube-flash-cpu:1.2.1 .
-docker run --rm -p 127.0.0.1:8080:8080 -v tontaube-cache:/root/.cache tontaube-flash-cpu:1.2.1
+docker build -f Dockerfile.cpu -t tontaube-cpu:1.4.0 .
+docker run --rm -p 127.0.0.1:8080:8080 -v tontaube-cache:/root/.cache tontaube-cpu:1.4.0
 ```
 
 The GPU image of the main [Docker](../README.md#docker) section serves Flash

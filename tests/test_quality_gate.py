@@ -1,4 +1,4 @@
-"""/predict quality gate (app/quality_gate.py, PREDICT_QUALITY_GATE).
+"""/predict quality gate (tontaube/quality_gate.py, PREDICT_QUALITY_GATE).
 
 The checker's frozen constants and rules, the policy on a scripted fake engine, and flag-off parity.
 """
@@ -11,11 +11,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import torch
 
-from app import cb0_ctc
-from app import quality_gate as Q
-from app.cb0_guard import RateWindow, load_recognizer
-from app.config import ServerConfig
-from app.inference import TTSEngine
+from tontaube import cb0_ctc
+from tontaube import quality_gate as Q
+from tontaube.cb0_guard import RateWindow, load_recognizer
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
 
 PLAIN = '<|im_start|>english : conversational<|im_end|>\n'
 RATE4 = '<|im_start|>english : conversational<|ctrl_rate_04|><|im_end|>\n'
@@ -84,8 +84,8 @@ async def _segment(engine, system_tag=PLAIN, text=TEXT, early=False, gate_reques
                    seed=1000, prev_audio=None, prev=None):
     segments = segments or [text]
     kwargs = {'quality_gate': gate_request} if gate_request is not None else {}
-    with patch('app.inference.tokenize_text', return_value=[10]), patch(
-            'app.inference.SamplingParams', side_effect=lambda **kw: SimpleNamespace(**kw)):
+    with patch('tontaube.inference.tokenize_text', return_value=[10]), patch(
+            'tontaube.inference.SamplingParams', side_effect=lambda **kw: SimpleNamespace(**kw)):
         codes, _ = await engine._generate_semantic_segment(
             seg_idx=seg_idx, segments=segments, prev_chunk_global=prev,
             sampling=dict(temperature=0.8, top_p=0.95, top_k=50, seed=seed),
@@ -312,7 +312,7 @@ async def test_gate_replaces_the_guards_retry_decision():
     codes = await _segment(engine, gate_request=_request(gate))
     assert engine._generate_with_engine.await_count == 1 and codes[0] == BASE + 20 and rec.recognize.call_count == 0
     # the previous-audio chain still gets the guard's CER of the KEPT attempt
-    from app.cb0_guard import PrevAudioChain
+    from tontaube.cb0_guard import PrevAudioChain
     gate = ScriptedGate({20: ('R_len', 0.1), 21: ('R_len', 0.9)}, max_attempts=2)
     rec2 = MagicMock()
     rec2.recognize.side_effect = lambda codes_list: ['a' * (100 if codes_list[0][0] == 20 else 10) for _ in codes_list]
@@ -381,7 +381,7 @@ async def _generate(engine, audios):
     sem = AsyncMock(side_effect=lambda *a, **kw: ([1000 + next(passes)] * 30, []))
     engine._generate_semantic = sem
     engine._generate_acoustic = AsyncMock(return_value=[0] * 30)
-    with patch("app.inference.decode_chunked_with_context", side_effect=list(audios)):
+    with patch("tontaube.inference.decode_chunked_with_context", side_effect=list(audios)):
         audio, tokens = await engine.generate(text="Hello there.", seed=1000)
     return sem, audio, tokens
 
@@ -402,12 +402,12 @@ async def test_request_level_keeps_the_best_pass_with_fresh_seeds():
 
 @pytest.mark.asyncio
 async def test_flag_off_never_calls_gate_code():
-    """PREDICT_QUALITY_GATE off: no gate object, no call into app.quality_gate, calls identical to the gate-free path."""
+    """PREDICT_QUALITY_GATE off: no gate object, no call into tontaube.quality_gate, calls identical to the gate-free path."""
     boom = MagicMock(side_effect=AssertionError("quality gate code called with the flag off"))
     targets = [(Q, "build_quality_gate"), (Q.QualityGate, "new_request"), (Q.QualityGate, "score"),
                (Q.QualityGate, "score_safe"), (Q.RequestGate, "piece"), (Q.RequestGate, "begin_pass"),
                (Q.RequestGate, "finish"), (Q.PieceGate, "check"), (Q.PieceGate, "finish"), (Q, "seed_for")]
-    with patch.multiple("app.inference", build_quality_gate=boom):
+    with patch.multiple("tontaube.inference", build_quality_gate=boom):
         patches = [patch.object(obj, name, boom) for obj, name in targets]
         for p in patches:
             p.start()

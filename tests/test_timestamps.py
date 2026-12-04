@@ -1,4 +1,4 @@
-"""/predict word and character timestamps (app/timestamps.py, include_timestamps).
+"""/predict word and character timestamps (tontaube/timestamps.py, include_timestamps).
 
 The timeline remap through the edge trim and the pause cap (synthetic and the real clip_long_pauses cuts), the word /
 character assembly from alignment spans, the forced alignment on a scripted recogniser, TTSEngine.generate's piece
@@ -15,14 +15,14 @@ import numpy as np
 import pytest
 import torch
 
-import app.audio_pauses as ap
-import app.main as app_main
-import app.mossformer2_postprocessor as mossformer_module
-from app import cb0_ctc as C
-from app import timestamps as ts
-from app.config import ServerConfig
-from app.inference import TTSEngine
-from app.main import TTSRequest, TTSRequestOptionError, create_app
+import tontaube.audio_pauses as ap
+import tontaube.main as app_main
+import tontaube.mossformer2_postprocessor as mossformer_module
+from tontaube import cb0_ctc as C
+from tontaube import timestamps as ts
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
+from tontaube.main import TTSRequest, TTSRequestOptionError, create_app
 
 SR = 24000
 FRAME = 1920          # samples per CB0 frame at 24 kHz
@@ -289,8 +289,8 @@ def _engine(semantic, markers, prefix=None):
 @pytest.mark.asyncio
 async def test_generate_returns_piece_frames_only_when_asked():
     engine = _engine([1] * 50, [20, 35])
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=_codes_audio([5] * 53)):
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=_codes_audio([5] * 53)):
         two = await engine.generate(text=["a.", "b.", "c."])
         three = await engine.generate(text=["a.", "b.", "c."], return_piece_frames=True)
     assert len(two) == 2
@@ -304,8 +304,8 @@ async def test_generate_piece_frames_after_the_prefix_is_cut():
     # _generate_semantic returns prefix + pieces, markers [prefix end, start of piece 1]
     engine = _engine([7] * 12 + [1] * 30, [12, 30], prefix=prefix)
     engine.config.prefix_joint_decode = False
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=_codes_audio([5] * 33)):
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=_codes_audio([5] * 33)):
         _, tokens, frames = await engine.generate(text=["a.", "b."], prefix_text="Before.", return_piece_frames=True)
     assert frames == [(0, 18), (18, 30)]
     assert len(tokens[0]) == 33

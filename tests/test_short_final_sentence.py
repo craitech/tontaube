@@ -12,9 +12,9 @@ import random
 
 import pytest
 
-import app.config as config_module
-from app.config import MAX_TEXT_CHARS_PER_CHUNK
-from app.text import (
+import tontaube.config as config_module
+from tontaube.config import MAX_TEXT_CHARS_PER_CHUNK
+from tontaube.text import (
     MAX_MERGED_PIECE_CHARS,
     SHORT_PIECE_CHARS,
     _cut_before_short_final_sentence,
@@ -522,11 +522,11 @@ def test_merge_unchanged_for_short_pieces_without_a_short_final_sentence():
         assert _merge(pieces) == _old_merge_short_pieces(pieces)
 
 
-# --- the serving paths: app.main (needs fastapi) ------------------------------------------------------------------
+# --- the serving paths: tontaube.main (needs fastapi) ------------------------------------------------------------------
 @pytest.fixture
 def main(monkeypatch):
     pytest.importorskip("fastapi")
-    import app.main as main
+    import tontaube.main as main
     monkeypatch.setattr(main, "MERGE_SHORT_PIECES", False)
     monkeypatch.setattr(main, "MERGE_SHORT_CLIENT_SEGMENTS", False)
     monkeypatch.setattr(main, "NO_SHORT_FINAL_SENTENCE", True)

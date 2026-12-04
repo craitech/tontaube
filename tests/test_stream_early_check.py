@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import torch
 
-from app.config import ServerConfig
-from app.inference import TTSEngine
-from app.stream_early_check import EARLY_LEAD_SILENCE_TOKEN, active_fraction
+from tontaube.config import ServerConfig
+from tontaube.inference import TTSEngine
+from tontaube.stream_early_check import EARLY_LEAD_SILENCE_TOKEN, active_fraction
 
 BASE = 100
 SR = 24_000
@@ -74,8 +74,8 @@ def _engine(flag, early_codes, quiet_kind="near", attempts=3):
 def _run(engine, quiet_kind="near"):
     async def collect():
         return [c async for c in engine.generate_streaming(TEXT, max_new_tokens=400)]
-    with patch("app.inference.codes_to_audio_tensor", side_effect=lambda _dc, cb0, _ac: _audio_for(cb0, quiet_kind)) as dc, \
-            patch("app.inference.vv_encode", return_value=torch.zeros(1, 30, 3)):
+    with patch("tontaube.inference.codes_to_audio_tensor", side_effect=lambda _dc, cb0, _ac: _audio_for(cb0, quiet_kind)) as dc, \
+            patch("tontaube.inference.vv_encode", return_value=torch.zeros(1, 30, 3)):
         out = asyncio.run(collect())
     return out, dc
 

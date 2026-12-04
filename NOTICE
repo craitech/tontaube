@@ -1,2 +1,6 @@
 Tontaube Inference
 Copyright 2026 Cremer & Cremer Technologies UG (haftungsbeschränkt)
+
+This product contains implementations of the VibeVoice acoustic decoder (Copyright (c) 2025 Microsoft, MIT License) and
+of the AP-BWE bandwidth extension (Copyright (c) 2023 Ye-Xin Lu, MIT License, https://github.com/yxlu-0102/AP-BWE).
+See THIRD_PARTY_NOTICES.

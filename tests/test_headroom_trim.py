@@ -15,13 +15,13 @@ import numpy as np
 import pytest
 import torch
 
-import app.audio_pauses as ap
-import app.main as app_main
-import app.mossformer2_postprocessor as mossformer_module
-from app.config import DUALCODEC_SAMPLE_RATE, ServerConfig
-from app.dualcodec_utils import apply_output_headroom, headroom_gain
-from app.inference import TTSEngine
-from app.main import TTSRequest, _trim_boundary_silence
+import tontaube.audio_pauses as ap
+import tontaube.main as app_main
+import tontaube.mossformer2_postprocessor as mossformer_module
+from tontaube.config import DUALCODEC_SAMPLE_RATE, ServerConfig
+from tontaube.dualcodec_utils import apply_output_headroom, headroom_gain
+from tontaube.inference import TTSEngine
+from tontaube.main import TTSRequest, _trim_boundary_silence
 
 SR = DUALCODEC_SAMPLE_RATE
 SEEDS = range(40)
@@ -389,8 +389,8 @@ async def _predict(monkeypatch, decoded, headroom_db, mossformer=True):
     monkeypatch.setattr(app_main, "_encode_audio", encode_audio)
     monkeypatch.setattr(mossformer_module, "get_mossformer2_postprocessor", lambda: processor)
     monkeypatch.setattr(mossformer_module, "clip_long_pauses", spy_clip)
-    with patch("app.inference.free_memory"), patch(
-            "app.inference.decode_chunked_with_context", return_value=decoded.clone()):
+    with patch("tontaube.inference.free_memory"), patch(
+            "tontaube.inference.decode_chunked_with_context", return_value=decoded.clone()):
         await app_main._synthesize(TTSRequest(text="Test", mossformer2_postprocess=mossformer))
     return observed
 

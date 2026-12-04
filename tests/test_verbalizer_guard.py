@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.verbalizer_guard import Prepared, check_output, prepare
+from tontaube.verbalizer_guard import Prepared, check_output, prepare
 
 
 # ── Pre-pass ─────────────────────────────────────────────────────────────────
@@ -198,7 +198,7 @@ def test_fused_letters(text, output, ok):
 # ── Verbalizer integration: a rejected output falls back to the pre-pass text ─
 
 def _verbalizer_returning(model_text):
-    from app.verbalizer import Verbalizer
+    from tontaube.verbalizer import Verbalizer
 
     v = MagicMock(spec=Verbalizer)
     v._verbalize_plain = Verbalizer._verbalize_plain.__get__(v, Verbalizer)

@@ -8,8 +8,8 @@ import httpx
 import numpy as np
 import pytest
 
-import app.main as app_main
-from app.stream_writers import Mp3StreamWriter, pcm16
+import tontaube.main as app_main
+from tontaube.stream_writers import Mp3StreamWriter, pcm16
 from tests.test_flash_server import SR, FakeFlash, FakeFlash48, flash_engine  # noqa: F401
 
 try:
@@ -177,8 +177,8 @@ async def test_speed_1_and_instructions_are_accepted(monkeypatch, flash_engine):
 
 @pytest.mark.asyncio
 async def test_bearer_and_x_api_key_both_work(monkeypatch, flash_engine):
-    monkeypatch.setattr("app.config.REQUIRE_API_KEY", True)
-    monkeypatch.setattr("app.config.TTS_API_KEY", "secret")
+    monkeypatch.setattr("tontaube.config.REQUIRE_API_KEY", True)
+    monkeypatch.setattr("tontaube.config.TTS_API_KEY", "secret")
     engine = flash_engine(FakeFlash(frames=2))
     for headers, status in (({"authorization": "Bearer secret"}, 200), ({"x-api-key": "secret"}, 200),
                             ({"authorization": "Bearer wrong"}, 401), ({"x-api-key": "wrong"}, 401), ({}, 401)):

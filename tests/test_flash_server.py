@@ -1,4 +1,4 @@
-"""TontaubeV1.1 Flash in the server (TTS_MODEL=flash): FlashEngine (app/flash.py) behind /predict, /stream and
+"""TontaubeV1.1 Flash in the server (TTS_MODEL=flash): FlashEngine (tontaube/flash.py) behind /predict, /stream and
 /ws/stream, with fake engines that speak like flash/gpu/engine.Engine (3,200-sample frames; redraws that replace the
 last frames before the end)."""
 import asyncio
@@ -12,16 +12,16 @@ import httpx
 import numpy as np
 import pytest
 
-import app.main as app_main
-from app import flash
-from app.flash import FlashEngine
+import tontaube.main as app_main
+from tontaube import flash
+from tontaube.flash import FlashEngine
 from flash.common.append import HOLD, HOP, AppendOnly
 try:
-    from app.opus_stream import OpusStreamEncoder
+    from tontaube.opus_stream import OpusStreamEncoder
 except Exception:                                       # no Opus library (libopus): Windows, macOS without it
     OpusStreamEncoder = None
 needs_opus = pytest.mark.skipif(OpusStreamEncoder is None, reason="no Opus library (libopus)")
-from app.priority_gate import get_gate
+from tontaube.priority_gate import get_gate
 
 SR = 24000
 NO_BUDGET = lambda: -1e18  # noqa: E731
@@ -305,7 +305,7 @@ def _app(monkeypatch, engine):
     monkeypatch.setattr(app_main, "TTS_MODEL", "flash")
     monkeypatch.setattr(app_main, "_get_engine", get_engine)
     monkeypatch.setattr(app_main, "_unload_engine", lambda: None)
-    monkeypatch.setattr("app.stream_writers.Mp3StreamWriter", _Writer)
+    monkeypatch.setattr("tontaube.stream_writers.Mp3StreamWriter", _Writer)
     return app_main.create_app()
 
 
@@ -451,8 +451,8 @@ def test_opus_encoder_carries_partial_frames():
 
 @pytest.mark.asyncio
 async def test_api_key_and_readiness(monkeypatch, flash_engine):
-    monkeypatch.setattr("app.config.REQUIRE_API_KEY", True)
-    monkeypatch.setattr("app.config.TTS_API_KEY", "secret")
+    monkeypatch.setattr("tontaube.config.REQUIRE_API_KEY", True)
+    monkeypatch.setattr("tontaube.config.TTS_API_KEY", "secret")
     engine = flash_engine(FakeFlash())
     assert (await _post(monkeypatch, engine, "/predict", {"text": "Hi."})).status_code == 401
     assert (await _post(monkeypatch, engine, "/stream", {"text": "Hi."})).status_code == 401
@@ -477,8 +477,8 @@ def test_ws_needs_the_api_key(monkeypatch, flash_engine):
     from fastapi.testclient import TestClient
     from starlette.websockets import WebSocketDisconnect
 
-    monkeypatch.setattr("app.config.REQUIRE_API_KEY", True)
-    monkeypatch.setattr("app.config.TTS_API_KEY", "secret")
+    monkeypatch.setattr("tontaube.config.REQUIRE_API_KEY", True)
+    monkeypatch.setattr("tontaube.config.TTS_API_KEY", "secret")
     with TestClient(_app(monkeypatch, flash_engine(FakeFlash()))) as client:
         with pytest.raises(WebSocketDisconnect) as closed:
             with client.websocket_connect("/ws/stream") as ws:
@@ -491,11 +491,11 @@ def test_serve_selects_the_model_and_device(monkeypatch):
     import sys
     from types import SimpleNamespace
 
-    from app import cli
+    from tontaube import cli
 
     monkeypatch.setenv("TTS_MODEL", "v1.1")                  # restored after the test
     monkeypatch.setenv("LITE_DEVICE", "")
-    monkeypatch.setitem(sys.modules, "app.main", SimpleNamespace(main=lambda **kwargs: None))
+    monkeypatch.setitem(sys.modules, "tontaube.main", SimpleNamespace(main=lambda **kwargs: None))
     cli.main(["serve", "--model", "flash", "--device", "cpu"])
     assert os.environ["TTS_MODEL"] == "flash" and os.environ["LITE_DEVICE"] == "cpu"
     cli.main(["serve", "--device", "gpu"])
@@ -503,7 +503,7 @@ def test_serve_selects_the_model_and_device(monkeypatch):
 
 
 def test_preflight_checks_flash(monkeypatch, capsys):
-    from app import preflight
+    from tontaube import preflight
 
     monkeypatch.setattr(preflight, "TTS_MODEL", "flash")
     monkeypatch.setattr(flash, "preflight", lambda: "TontaubeV1.1 Flash int4 on the GPU: /w/a")

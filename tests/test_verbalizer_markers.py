@@ -1,7 +1,7 @@
 """Markers in the verbalizer's output: numbers and Roman numerals written out as words."""
 import pytest
 
-from app.verbalizer_markers import CLOSE, NUM, ORDINAL, ROMAN, expand, expand_copied, from_roman, to_roman
+from tontaube.verbalizer_markers import CLOSE, NUM, ORDINAL, ROMAN, expand, expand_copied, from_roman, to_roman
 
 
 @pytest.mark.parametrize("text, spoken", [

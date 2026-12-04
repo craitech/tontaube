@@ -1,9 +1,9 @@
 import pytest
 import torch
 
-from app.lite.plans import parse_codebook_plans, parse_plan, parse_spec
-from app.lite.quant import QuantSpec
-from app.lite.sampling import SamplingParams, SeqSampling, _apply_top_k_top_p, sample
+from tontaube.lite.plans import parse_codebook_plans, parse_plan, parse_spec
+from tontaube.lite.quant import QuantSpec
+from tontaube.lite.sampling import SamplingParams, SeqSampling, _apply_top_k_top_p, sample
 
 V = 64
 EOS = 1000

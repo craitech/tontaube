@@ -8,9 +8,9 @@ from unittest.mock import patch
 import pytest
 import torch
 
-import app.main as app_main
-from app.config import ServerConfig
-from app.stream_lead_trim import OPUS_GRID_SAMPLES, stream_lead_cut
+import tontaube.main as app_main
+from tontaube.config import ServerConfig
+from tontaube.stream_lead_trim import OPUS_GRID_SAMPLES, stream_lead_cut
 from tests.test_stream_lead_trim import SR, _chunk, _speechy, _stream_engine
 
 
